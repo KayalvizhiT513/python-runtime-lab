@@ -34,7 +34,7 @@ function setSource(next){source=next;if(next==='replay'){if(!sample)throw Error(
  notify('');renderValues();show(0);
 }
 function show(n){scene=Math.max(0,Math.min(3,n));sceneStart=performance.now();qa('.scene').forEach((x,i)=>{const active=i===scene;x.classList.toggle('active',active);x.setAttribute('aria-hidden',String(!active));x.inert=!active;});qa('[data-scene]').forEach((x,i)=>{x.classList.toggle('active',i===scene);x.setAttribute('aria-current',i===scene?'step':'false');});$('prev').disabled=scene===0;$('next').disabled=scene===3;renderValues();}
-qa('[data-scene]').forEach(x=>x.onclick=()=>show(Number(x.dataset.scene)));$('prev').onclick=()=>show(scene-1);$('next').onclick=()=>show(scene+1);
+qa('[data-scene]').forEach(x=>x.onclick=()=>show(Number(x.dataset.scene)));$('prev').onclick=()=>show(scene-1);$('next').onclick=()=>show(scene+1);$('open-pipeline').onclick=()=>show(1);
 addEventListener('keydown',e=>{if($('setup-dialog').open||['SELECT','INPUT','TEXTAREA'].includes(e.target?.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();show(scene+1);}if(e.key==='ArrowLeft'){e.preventDefault();show(scene-1);}});
 $('theme').onclick=()=>{light=!light;document.body.classList.toggle('light',light);$('theme').textContent=light?'☾ Dark':'☀ Light';readPalette();};
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen').textContent='Use browser fullscreen';}};
@@ -76,7 +76,7 @@ const colors={};function readPalette(){const css=getComputedStyle(document.body)
 readPalette();
 const contexts={};
 for(const id of ['pipeline','architecture-canvas']){const c=$(id),w=Number(c.getAttribute('width')),h=Number(c.getAttribute('height'));c.width=w*2;c.height=h*2;const x=c.getContext('2d');x.scale(2,2);contexts[id]={x,w,h};}
-function rect(x,a,b,w,h,r,fill,stroke){x.beginPath();x.roundRect(a,b,w,h,r);if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.lineWidth=1.4;x.stroke();}}
+function rect(x,a,b,w,h,r,fill,stroke){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.lineWidth=1.4;x.stroke();}}
 function txt(x,t,a,b,size=25,color=colors.ink,weight=700,align='left'){x.font=weight+' '+size+'px Manrope, sans-serif';x.textAlign=align;x.textBaseline='middle';x.fillStyle=color;x.fillText(t,a,b);}
 function line(x,a,b,c,d,color=colors.line,width=1.6){x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.strokeStyle=color;x.lineWidth=width;x.stroke();}
 function dot(x,a,b,r,c,alpha=1){x.globalAlpha=alpha;x.beginPath();x.arc(a,b,r,0,2*Math.PI);x.fillStyle=c;x.fill();x.globalAlpha=1;}

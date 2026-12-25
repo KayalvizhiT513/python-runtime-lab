@@ -29,7 +29,7 @@ body{background:#101719}body.light{--bg:#f5f1e9;--ink:#283334;--muted:#576663;--
 @media(prefers-reduced-motion:reduce){.scene,.scene.active,.scene.active>*{animation:none!important;transition:none!important;filter:none!important;transform:none!important}.cpu,.chip-icon i,.seg,.track .fill{animation:none!important;transition:none!important}.finish.done{animation:none!important}button{transition:none!important}}
 </style>
 <link rel="stylesheet" href="theatre-fonts.css">
-<link rel="stylesheet" href="theatre-motion.css"><!-- Embedded font licenses:
+<link rel="stylesheet" href="theatre-motion.css?v=3"><!-- Embedded font licenses:
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -315,19 +315,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 </head>
 <body><div id="viewport"><main id="stage">
-<header class="masthead"><div class="brand">runtime<em>/</em>theatre</div><div class="actions"><span class="tag" id="source-label">Recorded benchmark replay</span><button class="quietbtn" id="setup">⚙ Setup</button><a class="quietbtn detail-link" href="index.html">Details ↗</a><button class="quietbtn" id="theme">☀ Light</button><button class="quietbtn" id="fullscreen">⛶ Fullscreen</button></div></header>
+<header class="masthead"><div class="brand">runtime<em>/</em>theatre</div><div class="actions"><span class="tag" id="source-label">Recorded benchmark replay</span><button class="quietbtn" id="setup">⚙ Setup</button><a class="quietbtn detail-link" href="details.html">Details ↗</a><button class="quietbtn" id="theme">☀ Light</button><button class="quietbtn" id="fullscreen">⛶ Fullscreen</button></div></header>
 <section class="scene active" id="s0">
-<h1 class="question">Same computation.<br><span class="accent">Different execution time.</span></h1>
+<h1 class="question">Same data. <span class="accent">Different runtimes.</span></h1>
 <p class="sub" id="workload-label">250,000 records · 64 identical group results · one worker each</p>
-<div class="race-top">
-<div class="score py"><div><div class="lang">Python</div><div class="mode">Sequential</div></div><div class="big"><span id="py-num">168.9</span><small>ms</small></div></div>
-<div class="score rs"><div><div class="lang">Rust</div><div class="mode">Sequential</div></div><div class="big"><span id="rs-num">3.67</span><small>ms</small></div></div>
+<div class="journey" aria-label="Illustration: identical input records split into Python objects and Rust typed values, then computed into the same output groups">
+  <div class="journey-input"><div class="record-stack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong>Same input</strong><span>Binary records</span></div>
+  <div class="journey-fork" aria-hidden="true"><i></i><i></i></div>
+  <div class="journey-lanes">
+    <div class="journey-lane py">
+       <div class="runtime-label"><strong>Python</strong><span>Row objects</span></div>
+       <div class="packet-stream" aria-hidden="true"><i class="packet object" style="--i:0"><b></b><b></b><b></b><b></b></i><i class="packet object" style="--i:1"><b></b><b></b><b></b><b></b></i><i class="packet object" style="--i:2"><b></b><b></b><b></b><b></b></i><i class="packet object" style="--i:3"><b></b><b></b><b></b><b></b></i><i class="packet object" style="--i:4"><b></b><b></b><b></b><b></b></i></div>
+       <div class="runtime-chip" aria-hidden="true"><div class="chip-matrix"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i></div><span>Interpreter</span></div>
+       <div class="journey-score"><div class="big"><span id="py-num">168.9</span><small>ms</small></div><span>Measured wall time</span></div>
+    </div>
+    <div class="journey-lane rs">
+       <div class="runtime-label"><strong>Rust</strong><span>Typed rows</span></div>
+       <div class="packet-stream" aria-hidden="true"><i class="packet typed" style="--i:0"><b></b><b></b><b></b><b></b></i><i class="packet typed" style="--i:1"><b></b><b></b><b></b><b></b></i><i class="packet typed" style="--i:2"><b></b><b></b><b></b><b></b></i><i class="packet typed" style="--i:3"><b></b><b></b><b></b><b></b></i><i class="packet typed" style="--i:4"><b></b><b></b><b></b><b></b></i></div>
+       <div class="runtime-chip" aria-hidden="true"><div class="chip-matrix"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i></div><span>Native code</span></div>
+       <div class="journey-score"><div class="big"><span id="rs-num">3.67</span><small>ms</small></div><span>Measured wall time</span></div>
+    </div>
+  </div>
+  <div class="journey-join" aria-hidden="true"><i></i><i></i></div>
+  <div class="journey-output"><div class="group-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong>64 groups</strong><span>Same result</span></div>
 </div>
+<div class="journey-caption"><span>Illustrative data flow</span><button id="open-pipeline" class="text-action">See the time split &nbsp;→</button></div>
 <div class="race-tracks">
 <div class="race-row py"><div class="track-label"><i class="dot"></i> Python</div><div class="track"><div class="fill" id="py-fill" style="width:100%"></div></div><div class="finish" id="py-finish">DONE</div></div>
 <div class="race-row rs"><div class="track-label"><i class="dot"></i> Rust</div><div class="track"><div class="fill" id="rs-fill" style="width:2.17%"></div></div><div class="finish" id="rs-finish">DONE</div></div>
 </div>
-<div class="race-verdict"><div class="vert"><div class="verdict-number" id="race-gap">46×</div><div class="verdict-copy">Python / Rust wall time · what accounts for the difference?</div></div><button class="action" id="race">▶ Replay race</button></div>
+<div class="race-verdict"><div class="vert"><div class="verdict-number" id="race-gap">46×</div><div class="verdict-copy">Python / Rust wall time</div></div><button class="action" id="race">▶ Replay race</button></div>
 <p class="note" id="race-note">Recorded GitHub Actions timing · scaled playback, not a live benchmark</p>
 </section>
 <section class="scene" id="s1">
@@ -355,4 +372,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="notice-overlay" id="notice-overlay" hidden role="status"></div>
 <dialog id="setup-dialog"><form id="setup-form"><div class="dialog-head"><h2>Experiment setup</h2><button type="button" id="close-setup" class="quietbtn">Close</button></div><label>Execution source<select id="source-select"><option value="replay">Recorded CI replay</option><option value="live">Run on this machine</option></select></label><div class="setup-grid"><label>Rows<select name="rows"><option value="100000">100,000</option><option value="250000" selected>250,000</option><option value="1000000">1,000,000</option><option value="2000000">2,000,000</option></select></label><label>Workers<select name="workers"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>12</option></select></label><label>Filter days<select name="days"><option value="365">365</option><option value="730" selected>730</option><option value="1095">1095</option></select></label><label>Region<select name="region"><option value="-1">All</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label>Group by<select name="grouping"><option value="region">Region → category</option><option value="category">Category → region</option></select></label><label>Rounds<select name="rounds"><option>1</option><option selected>8</option><option>16</option><option>32</option></select></label><label>Trials<select name="repeats"><option>1</option><option selected>3</option></select></label></div><p id="setup-note">Replay locks the original recorded workload.</p><button class="action" type="submit">Apply &amp; reset</button></form></dialog>
 </main></div>
-<script src="theatre.js"></script></body></html>
+<script src="theatre.js?v=3"></script></body></html>

@@ -22,6 +22,20 @@ class TheatreTests(unittest.TestCase):
         refs=set(re.findall(r"\$\('([^']+)'\)",js))
         self.assertFalse(refs-set(h.ids)-{"embedded-sample"})
         self.assertIn("theatre.html",(ROOT/"dashboard/index.html").read_text())
+    def test_graphics_on_landing_screen(self):
+        landing=(ROOT/"dashboard/index.html").read_text()
+        self.assertIn('url=theatre.html',landing)
+        theatre=(ROOT/"dashboard/theatre.html").read_text()
+        first=theatre.split('id="s0">',1)[1].split('</section>',1)[0]
+        self.assertIn('class="journey"',first)
+        self.assertEqual(first.count('class="packet object"'),5)
+        self.assertEqual(first.count('class="packet typed"'),5)
+        self.assertIn('id="open-pipeline"',first)
+        self.assertIn('href="details.html"',theatre)
+        css=(ROOT/"dashboard/theatre-motion.css").read_text()
+        self.assertIn('@keyframes packetTravel',css)
+        self.assertIn('animation:packetTravel',css)
+        self.assertIn('theatre.html',(ROOT/"dashboard/details.html").read_text())
     def test_replay_has_all_architectures(self):
         d=json.loads((ROOT/"dashboard/sample.json").read_text())
         expected={"py-seq","py-thread","py-process","ft-on","ft-off","rust-seq","rust-thread"}

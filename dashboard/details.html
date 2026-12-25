@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>Runtime Lab — Python vs Rust</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="logo">≋</span><div><b>runtime<span class="slash">/</span>lab</b><small>PYTHON VS RUST</small></div></div><div class="top-actions"><span id="connection" class="connection"><i></i> Connecting…</span><a class="button subtle" href="theatre.html">▶ Presentation mode</a><button class="button subtle" id="import">Import results</button><input type="file" id="file" accept=".json,application/json" hidden><a class="button subtle github" href="https://github.com/KayalvizhiT513/python-runtime-lab" target="_blank" rel="noopener">GitHub ↗</a></div></header>
+<main>
+<section class="intro"><div><h1>Same workload. Different runtime.</h1><p>Run both languages, inspect where the time goes, then change the execution architecture.</p></div><button id="reset" class="button outline">↺ New experiment</button></section>
+<section class="workload panel" aria-labelledby="workload-title">
+<div class="section-heading"><div><span class="step">1</span><h2 id="workload-title">Define the workload</h2></div><span id="lock-note" class="quiet">Identical input for both engines</span></div>
+<form id="workload"><div class="inputs">
+<label>Records<select name="rows"><option value="100000">100,000</option><option value="250000" selected>250,000</option><option value="1000000">1,000,000</option><option value="2000000">2,000,000</option></select></label>
+<label>Filter by day<select name="days"><option value="365">First year</option><option value="730" selected>First two years</option><option value="1095">All three years</option></select></label>
+<label>Filter by region<select name="region"><option value="-1">All regions</option><option value="0">Region 0</option><option value="1">Region 1</option><option value="2">Region 2</option><option value="3">Region 3</option><option value="4">Region 4</option><option value="5">Region 5</option><option value="6">Region 6</option><option value="7">Region 7</option></select></label>
+<label>Group by<select name="grouping"><option value="region">Region → Category</option><option value="category">Category → Region</option></select></label>
+<label>Calculation rounds<select name="rounds"><option>1</option><option selected>8</option><option>16</option><option>32</option></select></label>
+<label>Repeat trials<select name="repeats"><option>1</option><option selected>3</option></select></label>
+</div></form>
+<div class="query-flow" aria-label="Common computation: raw data, filter, calculate, aggregate, 64 group results"><div class="q-node"><small>INPUT</small><strong id="flow-input">250K records</strong><span>16 bytes / record</span></div><span class="arr">→</span><div class="q-node"><small>FILTER</small><strong id="flow-filter">Day &lt; 730</strong><span id="flow-region">All regions</span></div><span class="arr">→</span><div class="q-node"><small>COMPUTE</small><strong id="flow-rounds">8 rounds / row</strong><span>Integer arithmetic</span></div><span class="arr">→</span><div class="q-node"><small>AGGREGATE</small><strong id="flow-group">Region → Category</strong><span>Sum + count</span></div><span class="arr">→</span><div class="q-node output"><small>OUTPUT</small><strong>64 groups</strong><span>Exact result match</span></div></div>
+</section>
+<section class="configure" aria-labelledby="architecture-title"><div class="section-heading outside"><div><span class="step">2</span><h2 id="architecture-title">Choose the execution architecture</h2></div><label class="worker-label">Workers <select id="workers"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>12</option></select></label></div>
+<div class="duo">
+<article class="engine python panel">
+<div class="engine-heading"><span class="language-icon py">Py</span><div><h3>Python</h3><small>CPython · interpreted numeric operations</small></div><span id="py-availability" class="runtime-status">Checking</span></div>
+<div class="choices" id="py-choices">
+<label class="choice"><input type="radio" name="python-mode" value="py-seq" checked><span><b>Sequential</b><small>One thread, one core</small></span></label>
+<label class="choice"><input type="radio" name="python-mode" value="py-thread"><span><b>Threads</b><small>Shared memory · GIL on</small></span></label>
+<label class="choice"><input type="radio" name="python-mode" value="py-process"><span><b>Processes</b><small>Separate interpreters</small></span></label>
+<label class="choice"><input type="radio" name="python-mode" value="ft-off"><span><b>Free-threaded</b><small>Shared memory · GIL off</small></span></label>
+</div>
+<div id="py-arch" class="architecture"></div><p id="py-explain" class="arch-note"></p>
+</article>
+<article class="engine rust panel">
+<div class="engine-heading"><span class="language-icon rs">Rs</span><div><h3>Rust</h3><small>Native machine code · typed numeric values</small></div><span id="rust-availability" class="runtime-status">Checking</span></div>
+<div class="choices rust-choices">
+<label class="choice"><input type="radio" name="rust-mode" value="rust-seq" checked><span><b>Sequential</b><small>One thread, one core</small></span></label>
+<label class="choice"><input type="radio" name="rust-mode" value="rust-thread"><span><b>Threads</b><small>Shared typed data · no GIL</small></span></label>
+</div>
+<div id="rust-arch" class="architecture"></div><p id="rust-explain" class="arch-note"></p>
+</article>
+</div>
+<div class="run-strip"><div><b id="run-heading">Run the same logic in both languages</b><p id="run-note">The first run establishes your baseline. Engines run one after the other to avoid CPU contention.</p></div><div class="run-actions"><button id="replay" class="button outline">Replay sample</button><button id="run" class="button primary" disabled><span class="play">▶</span> Run both engines</button></div></div>
+<div id="progress" class="progress-panel" hidden role="status" aria-live="polite"><div><strong id="progress-label">Preparing…</strong><span id="progress-counter"></span></div><div class="progress-track"><div id="progress-bar"></div></div><small id="progress-detail">Generating the shared dataset.</small></div>
+<div id="notice" class="notice" hidden role="status" aria-live="polite"></div>
+</section>
+<section id="results" class="results" aria-labelledby="results-title">
+<div class="section-heading outside"><div><span class="step">3</span><h2 id="results-title">Inspect the time split</h2></div><button id="export" class="button outline" disabled>↓ Export results</button></div>
+<div id="empty" class="empty panel"><div class="empty-icon"><i></i><i></i><i></i><i></i><i></i></div><h3>Ready for your first run</h3><p>Once computation completes, the two measured timelines, exact result validation, and stage-by-stage costs will appear here.</p></div>
+<div id="result-content" hidden>
+<div class="result-meta"><span id="validation" class="match">✓ Results match</span><span id="result-source"></span><span id="result-workload"></span><button id="change-architecture" class="button outline change-arch">↑ Change architecture</button></div>
+<div class="duo" id="result-cards"></div>
+<div id="verdict" class="verdict" hidden><div><strong id="verdict-title"></strong><span id="verdict-detail"></span></div><span>Measured comparison · same workload</span></div>
+<div class="panel split-panel"><div class="section-heading"><div><h2>Time breakdown</h2></div><span class="quiet">Shared time scale · measured wall-clock time</span></div><div id="split-legend" class="legend"></div><div id="compare-bars"></div><div id="compare-axis" class="axis"></div><div class="table-wrap"><table><thead><tr><th>Stage / what happens</th><th>Python</th><th>Rust</th><th>Python ÷ Rust</th></tr></thead><tbody id="stage-table"></tbody></table></div><p class="footnote">Decode includes both reading fixed-width fields from bytes and constructing the runtime representation. Execution includes dispatch, computation and result return; it is not pure arithmetic. GC overlaps these stages and is not added to the total.</p></div>
+<div class="duo insight-duo"><div class="panel mini"><h3>Parallel execution &amp; the GIL</h3><div id="gil-detail"></div></div><div class="panel mini"><h3>Object and memory management</h3><div id="memory-detail"></div></div></div>
+<div id="improve" class="panel improvement" hidden><div class="section-heading"><div><span class="step green">4</span><h2>What changed after the rerun?</h2></div><span class="quiet">Against the first run</span></div><div id="improve-body"></div></div>
+<div class="panel history"><div class="section-heading"><div><h2>Experiment history</h2></div><span class="quiet">Same input · retained baseline</span></div><div class="table-wrap"><table><thead><tr><th>Run</th><th>Python architecture</th><th>Python time</th><th>Rust architecture</th><th>Rust time</th></tr></thead><tbody id="history-table"></tbody></table></div></div>
+</div>
+</section>
+<details class="method panel"><summary>How the measurements work</summary><div><p>Both engines process the same deterministic binary data and return the same 64 group counts and sums. Runs are sequential across engines and use the same query. The dashboard displays the measured trial nearest median total; the raw report also includes median, min, max and each trial.</p><p>GIL impact is a constraint on concurrency, not an extra additive stage. When free-threaded Python is selected, the live runner also measures the same build with the GIL on, if available. Python worker CPU time divided by the execute window estimates active kernel cores, not overall machine utilisation. Parent GC time and RSS exclude process children; Rust CPU time and RSS are not collected. The architecture diagrams describe possible scheduling, not measured per-core traces.</p><p>Live benchmarks are capped at two million rows. Use the CLI for larger runs. <code>cargo build --release --manifest-path rust/Cargo.toml</code> builds Rust; install free-threaded CPython and pass <code>--free-python python3.14t</code> to enable that architecture.</p></div></details>
+<footer>Runtime Lab · Synthetic data · Measured results only</footer>
+</main>
+<script src="app.js"></script>
+</body></html>
