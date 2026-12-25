@@ -2,52 +2,65 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>Runtime Lab — How Far Can We Push Python?</title>
+<meta name="color-scheme" content="light"><title>Runtime Lab — Python vs Rust</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top"><div class="brand"><span class="mark">⌁</span><div>runtime<span class="muted">/</span>lab <small>Python × Rust</small></div></div><nav><button class="nav active" data-tab="bench">Benchmark</button><button class="nav" data-tab="internals">Under the hood</button><button class="nav" data-tab="method">Methodology</button></nav><a class="github" href="https://github.com/KayalvizhiT513/python-runtime-lab" target="_blank" rel="noopener">GitHub ↗</a></header>
+<header class="topbar"><div class="brand"><span class="logo">≋</span><div><b>runtime<span class="slash">/</span>lab</b><small>PYTHON VS RUST</small></div></div><div class="top-actions"><span id="connection" class="connection"><i></i> Connecting…</span><button class="button subtle" id="import">Import results</button><input type="file" id="file" accept=".json,application/json" hidden><a class="button subtle github" href="https://github.com/KayalvizhiT513/python-runtime-lab" target="_blank" rel="noopener">GitHub ↗</a></div></header>
 <main>
-<section class="hero"><div><div class="eyebrow"><i></i> CHENNAIPY · PERFORMANCE LAB</div><h1>How far can we<br>push <em>Python?</em></h1><p>One analytical workload. Identical results. Different execution models.</p></div><div class="hero-right" aria-hidden="true"><div class="chip"><span>01</span> FILTER <b>→</b> COMPUTE <b>→</b> GROUP</div><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>DATA IN / AGGREGATES OUT</span></div></section>
-<section id="bench" class="page">
-<div class="workspace">
-<aside class="panel controls"><div class="section-head"><h2>Workload</h2><span class="pill" id="connection">Replay mode</span></div>
-<form id="query">
+<section class="intro"><div><h1>Same workload. Different runtime.</h1><p>Run both languages, inspect where the time goes, then change the execution architecture.</p></div><button id="reset" class="button outline">↺ New experiment</button></section>
+<section class="workload panel" aria-labelledby="workload-title">
+<div class="section-heading"><div><span class="step">1</span><h2 id="workload-title">Define the workload</h2></div><span id="lock-note" class="quiet">Identical input for both engines</span></div>
+<form id="workload"><div class="inputs">
 <label>Records<select name="rows"><option value="100000">100,000</option><option value="250000" selected>250,000</option><option value="1000000">1,000,000</option><option value="2000000">2,000,000</option></select></label>
-<label>Workers<select name="workers"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>12</option></select></label>
-<label>Filter: day range<select name="days"><option value="365">First year</option><option value="730" selected>First two years</option><option value="1095">All three years</option></select></label>
-<label>Region<select name="region"><option value="-1">All regions</option><option value="0">Region 0</option><option value="1">Region 1</option><option value="2">Region 2</option><option value="3">Region 3</option><option value="4">Region 4</option><option value="5">Region 5</option><option value="6">Region 6</option><option value="7">Region 7</option></select></label>
-<label>Group order<select name="grouping"><option value="region">Region → Category</option><option value="category">Category → Region</option></select></label>
-<div class="pair"><label>Compute rounds<select name="rounds"><option>1</option><option selected>8</option><option>16</option><option>32</option></select></label><label>Trials<select name="repeats"><option>1</option><option selected>3</option></select></label></div>
-<button class="primary" type="submit" id="run" disabled><span>▶</span> Run benchmark</button>
-<p class="small" id="run-note">Run <code>python3 serve.py</code> to benchmark locally, or import measured results.</p>
-</form>
-<div class="file-actions"><button id="import" class="secondary">↑ Import JSON</button><input type="file" accept=".json,application/json" id="file" hidden><button id="export" class="secondary" disabled>↓ Export</button></div>
-</aside>
-<div class="content">
-<div class="status" id="status" role="status" aria-live="polite">Loading recorded measurements…</div>
-<div class="metric-grid"><div class="metric"><span>Records processed</span><strong id="records">—</strong><small id="matched">—</small></div><div class="metric"><span>Fastest measured</span><strong id="fastest">—</strong><small id="fastest-name">—</small></div><div class="metric"><span>Result equivalence</span><strong id="valid">—</strong><small id="valid-note">64 group counts + sums</small></div></div>
-<div class="panel chart-panel"><div class="section-head"><div><h2>Where does the time go?</h2><p class="small">End-to-end wall time · representative trial nearest median</p></div><div class="toggle" role="group" aria-label="Chart metric"><button id="total-mode" class="active">Total</button><button id="compute-mode">Execute</button></div></div><div id="legend" class="legend"></div><div id="bars"></div><div class="axis" id="axis"></div><p class="fine" id="chart-note"></p></div>
-<div class="split"><div class="panel"><h2>What changed?</h2><div id="comparisons"></div></div><div class="panel"><h2>Worker activity</h2><p class="small">Measured kernel CPU seconds ÷ execution wall seconds. Not system-wide CPU utilisation.</p><div id="cores"></div></div></div>
-<div class="panel"><div class="section-head"><h2>Memory management</h2><span class="pill">Parent process only</span></div><div class="table-wrap"><table><thead><tr><th>Runtime</th><th>Decode / materialise</th><th>Peak RSS</th><th>GC events</th><th>GC time</th></tr></thead><tbody id="memory"></tbody></table></div><p class="fine">GC time overlaps the other stages; it is not added to total. Reference counting and allocator work are not isolated. Child-process RSS/GC are not included.</p></div>
-</div></div>
+<label>Filter by day<select name="days"><option value="365">First year</option><option value="730" selected>First two years</option><option value="1095">All three years</option></select></label>
+<label>Filter by region<select name="region"><option value="-1">All regions</option><option value="0">Region 0</option><option value="1">Region 1</option><option value="2">Region 2</option><option value="3">Region 3</option><option value="4">Region 4</option><option value="5">Region 5</option><option value="6">Region 6</option><option value="7">Region 7</option></select></label>
+<label>Group by<select name="grouping"><option value="region">Region → Category</option><option value="category">Category → Region</option></select></label>
+<label>Calculation rounds<select name="rounds"><option>1</option><option selected>8</option><option>16</option><option>32</option></select></label>
+<label>Repeat trials<select name="repeats"><option>1</option><option selected>3</option></select></label>
+</div></form>
+<div class="query-flow" aria-label="Common computation: raw data, filter, calculate, aggregate, 64 group results"><div class="q-node"><small>INPUT</small><strong id="flow-input">250K records</strong><span>16 bytes / record</span></div><span class="arr">→</span><div class="q-node"><small>FILTER</small><strong id="flow-filter">Day &lt; 730</strong><span id="flow-region">All regions</span></div><span class="arr">→</span><div class="q-node"><small>COMPUTE</small><strong id="flow-rounds">8 rounds / row</strong><span>Integer arithmetic</span></div><span class="arr">→</span><div class="q-node"><small>AGGREGATE</small><strong id="flow-group">Region → Category</strong><span>Sum + count</span></div><span class="arr">→</span><div class="q-node output"><small>OUTPUT</small><strong>64 groups</strong><span>Exact result match</span></div></div>
 </section>
-<section id="internals" class="page hidden">
-<div class="panel story"><div class="section-head"><div><h2>01 / Parallelism</h2><p class="small">Conceptual animation, not measured scheduling.</p></div><label class="inline">Workers<select id="lanes"><option>2</option><option selected>4</option><option>8</option></select></label></div><div class="concept-grid"><div><h3>GIL-enabled Python</h3><p>One thread executes Python bytecode at a time.</p><div id="serial-lanes" class="lanes"></div></div><div><h3>Free-threaded Python / Rust</h3><p>Threads can execute simultaneously on different cores.</p><div id="parallel-lanes" class="lanes"></div></div></div><button class="secondary" id="pause">Pause animation</button></div>
-<div class="panel story"><h2>02 / Data representation</h2><p class="small">A conceptual view of four integer values, not exact object layout.</p><div class="concept-grid"><div><h3>Python objects</h3><div class="memory-model"><div class="ref-grid"><span>ref</span><span>ref</span><span>ref</span><span>ref</span></div><div class="arrows">↓　 ↓　 ↓　 ↓</div><div class="obj-grid"><div><small>metadata</small>1024</div><div><small>metadata</small>2048</div><div><small>metadata</small>3072</div><div><small>metadata</small>4096</div></div></div><p>References, type metadata, value objects and dynamic operations.</p></div><div><h3>Rust typed values</h3><div class="memory-model"><div class="typed-grid"><span>1024</span><span>2048</span><span>3072</span><span>4096</span></div><p>Fixed-width values stored inline in contiguous memory.</p></div><p>Static types allow native code to act directly on values.</p></div></div></div>
-<div class="panel story"><h2>03 / A single operation</h2><div class="concept-grid"><div><h3>Conventional CPython</h3><ol class="flow"><li>Decode packed input into Python tuples and integers</li><li>Read references and resolve numeric operations</li><li>Execute arithmetic through the interpreter</li><li>Manage result objects and references</li><li>Update aggregate</li></ol></div><div><h3>Rust</h3><ol class="flow rust"><li>Decode packed input into typed rows</li><li>Execute compiled arithmetic</li><li>Update typed aggregate</li></ol></div></div><p class="fine">These are conceptual steps, not independently timed internal instructions. CPython may reuse or specialise objects; Rust still performs bounds checks or allocation where needed.</p></div>
+<section class="configure" aria-labelledby="architecture-title"><div class="section-heading outside"><div><span class="step">2</span><h2 id="architecture-title">Choose the execution architecture</h2></div><label class="worker-label">Workers <select id="workers"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>12</option></select></label></div>
+<div class="duo">
+<article class="engine python panel">
+<div class="engine-heading"><span class="language-icon py">Py</span><div><h3>Python</h3><small>CPython · interpreted numeric operations</small></div><span id="py-availability" class="runtime-status">Checking</span></div>
+<div class="choices" id="py-choices">
+<label class="choice"><input type="radio" name="python-mode" value="py-seq" checked><span><b>Sequential</b><small>One thread, one core</small></span></label>
+<label class="choice"><input type="radio" name="python-mode" value="py-thread"><span><b>Threads</b><small>Shared memory · GIL on</small></span></label>
+<label class="choice"><input type="radio" name="python-mode" value="py-process"><span><b>Processes</b><small>Separate interpreters</small></span></label>
+<label class="choice"><input type="radio" name="python-mode" value="ft-off"><span><b>Free-threaded</b><small>Shared memory · GIL off</small></span></label>
+</div>
+<div id="py-arch" class="architecture"></div><p id="py-explain" class="arch-note"></p>
+</article>
+<article class="engine rust panel">
+<div class="engine-heading"><span class="language-icon rs">Rs</span><div><h3>Rust</h3><small>Native machine code · typed numeric values</small></div><span id="rust-availability" class="runtime-status">Checking</span></div>
+<div class="choices rust-choices">
+<label class="choice"><input type="radio" name="rust-mode" value="rust-seq" checked><span><b>Sequential</b><small>One thread, one core</small></span></label>
+<label class="choice"><input type="radio" name="rust-mode" value="rust-thread"><span><b>Threads</b><small>Shared typed data · no GIL</small></span></label>
+</div>
+<div id="rust-arch" class="architecture"></div><p id="rust-explain" class="arch-note"></p>
+</article>
+</div>
+<div class="run-strip"><div><b id="run-heading">Run the same logic in both languages</b><p id="run-note">The first run establishes your baseline. Engines run one after the other to avoid CPU contention.</p></div><div class="run-actions"><button id="replay" class="button outline">Replay sample</button><button id="run" class="button primary" disabled><span class="play">▶</span> Run both engines</button></div></div>
+<div id="progress" class="progress-panel" hidden role="status" aria-live="polite"><div><strong id="progress-label">Preparing…</strong><span id="progress-counter"></span></div><div class="progress-track"><div id="progress-bar"></div></div><small id="progress-detail">Generating the shared dataset.</small></div>
+<div id="notice" class="notice" hidden role="status" aria-live="polite"></div>
 </section>
-<section id="method" class="page hidden"><div class="panel story"><h2>One contract. No shortcuts.</h2><p>Each input record contains four little-endian u32 fields: day, region, category and value. All engines use the same generated file, predicate, group index, integer recurrence and sum/count reduction.</p><pre>if day &lt; day_limit and region matches:
-    group = region * 8 + category  # or reversed
-    x = value
-    repeat rounds:
-        x = (x * 33 + day + category) &amp; 0xFFFFFF
-    count[group] += 1
-    sum[group] += x</pre><h3>What is measured?</h3><ul><li>Read, decode/materialise, prepare, execute, shutdown, merge and cleanup are sequential wall-clock stages.</li><li>Execute includes thread/process dispatch, compute, result return and any serialization; it is not pure arithmetic.</li><li>GIL effect: compare the same free-threaded interpreter build with GIL enabled and disabled. It is not an additive duration.</li><li>GC callbacks measure parent cyclic collection activity. Reference counting remains even if cyclic GC is disabled.</li><li>Each reported phase breakdown is a real trial closest to median total, not independently summed medians.</li></ul><h3>What is not measured?</h3><p>Exact bytecode, reference-count, allocation and GIL wait times per operation. The difference between runtimes is not a clean decomposition into independent causes.</p><h3>Reproduce</h3><pre>cargo build --release --manifest-path rust/Cargo.toml
-python3.14 benchmark.py --rows 1000000 --workers 4 \
-  --free-python python3.14t --repeats 3
-python3.14 serve.py --free-python python3.14t</pre><p>Rust and free-threaded Python are omitted if not available; no missing timing is invented.</p></div></section>
-<footer>Runtime Lab <span>·</span> Synthetic data only <span>·</span> No benchmark numbers are simulated.</footer>
+<section id="results" class="results" aria-labelledby="results-title">
+<div class="section-heading outside"><div><span class="step">3</span><h2 id="results-title">Inspect the time split</h2></div><button id="export" class="button outline" disabled>↓ Export results</button></div>
+<div id="empty" class="empty panel"><div class="empty-icon"><i></i><i></i><i></i><i></i><i></i></div><h3>Ready for your first run</h3><p>Once computation completes, the two measured timelines, exact result validation, and stage-by-stage costs will appear here.</p></div>
+<div id="result-content" hidden>
+<div class="result-meta"><span id="validation" class="match">✓ Results match</span><span id="result-source"></span><span id="result-workload"></span><button id="change-architecture" class="button outline change-arch">↑ Change architecture</button></div>
+<div class="duo" id="result-cards"></div>
+<div id="verdict" class="verdict" hidden><div><strong id="verdict-title"></strong><span id="verdict-detail"></span></div><span>Measured comparison · same workload</span></div>
+<div class="panel split-panel"><div class="section-heading"><div><h2>Time breakdown</h2></div><span class="quiet">Shared time scale · measured wall-clock time</span></div><div id="split-legend" class="legend"></div><div id="compare-bars"></div><div id="compare-axis" class="axis"></div><div class="table-wrap"><table><thead><tr><th>Stage / what happens</th><th>Python</th><th>Rust</th><th>Python ÷ Rust</th></tr></thead><tbody id="stage-table"></tbody></table></div><p class="footnote">Decode includes both reading fixed-width fields from bytes and constructing the runtime representation. Execution includes dispatch, computation and result return; it is not pure arithmetic. GC overlaps these stages and is not added to the total.</p></div>
+<div class="duo insight-duo"><div class="panel mini"><h3>Parallel execution &amp; the GIL</h3><div id="gil-detail"></div></div><div class="panel mini"><h3>Object and memory management</h3><div id="memory-detail"></div></div></div>
+<div id="improve" class="panel improvement" hidden><div class="section-heading"><div><span class="step green">4</span><h2>What changed after the rerun?</h2></div><span class="quiet">Against the first run</span></div><div id="improve-body"></div></div>
+<div class="panel history"><div class="section-heading"><div><h2>Experiment history</h2></div><span class="quiet">Same input · retained baseline</span></div><div class="table-wrap"><table><thead><tr><th>Run</th><th>Python architecture</th><th>Python time</th><th>Rust architecture</th><th>Rust time</th></tr></thead><tbody id="history-table"></tbody></table></div></div>
+</div>
+</section>
+<details class="method panel"><summary>How the measurements work</summary><div><p>Both engines process the same deterministic binary data and return the same 64 group counts and sums. Runs are sequential across engines and use the same query. The dashboard displays the measured trial nearest median total; the raw report also includes median, min, max and each trial.</p><p>GIL impact is a constraint on concurrency, not an extra additive stage. When free-threaded Python is selected, the live runner also measures the same build with the GIL on, if available. Python worker CPU time divided by the execute window estimates active kernel cores, not overall machine utilisation. Parent GC time and RSS exclude process children; Rust CPU time and RSS are not collected. The architecture diagrams describe possible scheduling, not measured per-core traces.</p><p>Live benchmarks are capped at two million rows. Use the CLI for larger runs. <code>cargo build --release --manifest-path rust/Cargo.toml</code> builds Rust; install free-threaded CPython and pass <code>--free-python python3.14t</code> to enable that architecture.</p></div></details>
+<footer>Runtime Lab · Synthetic data · Measured results only</footer>
 </main>
 <script src="app.js"></script>
 </body></html>

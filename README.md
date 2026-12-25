@@ -14,9 +14,9 @@ python3.14 benchmark.py --rows 1000000 --workers 4 --free-python python3.14t
 python3.14 serve.py --free-python python3.14t
 ```
 
-Open **http://127.0.0.1:8000**. The dashboard can execute local benchmarks, import/export JSON, display measured stage timings and compare runtime improvements. The Under the hood tab uses explicitly conceptual animations for GIL scheduling and object representation. For static replay, serve dashboard/ with `python3 -m http.server 8000 --directory dashboard` and import a result JSON. Live execution is unavailable in static mode.
+Open **http://127.0.0.1:8000**. The dashboard runs the two selected architectures one after the other, displays comparable time splits, and retains the first run as a baseline. After the first run, change Python or Rust architecture (or worker count) and rerun the same locked workload; the screen shows stage-level improvements and the remaining gap. Free-threaded selection also runs its GIL-on control. It can import/export measured JSON; architecture diagrams are explicitly conceptual. For static replay, serve dashboard/ with `python3 -m http.server 8000 --directory dashboard` and import a result JSON. Live execution is unavailable in static mode.
 
-If Rust or free-threaded CPython is missing, the runner reports it and executes the available engines; the dashboard never invents missing numbers. The included sample is an actual partial Python-only sandbox run, **not a hardware claim about your Mac**. Generate a full local result before presenting.
+If Rust or free-threaded CPython is missing, the runner reports it and executes the available engines; the dashboard never invents missing numbers. The included replay sample comes from the successful [GitHub Actions benchmark](https://github.com/KayalvizhiT513/python-runtime-lab/actions/runs/51826288080) on a four-core Linux CI runner, with all seven engines validated. It is **not a hardware claim about your Mac**. Load it using Replay sample; selecting other recorded architectures replays the original measurements rather than starting new computations. Generate a full local result before presenting.
 
 ## Experiment sequence
 
@@ -44,7 +44,7 @@ The benchmark rotates trial order and warms the file cache before measuring. Eve
 python3.14 benchmark.py --rows 1000000 --workers 4 --days 730 --region -1 --grouping region --rounds 8 --repeats 3 --free-python python3.14t --output results/latest.json
 ```
 
-Use `--python` to specify conventional CPython and `--free-python` to specify its free-threaded counterpart. The live UI caps runs at two million rows; CLI runs above five million require `--allow-large`. The generator allows 175.2M records, but that is not a recommended in-memory Python workload on a 24GB machine. Tuple materialisation and process copies can exhaust memory. Start at 100K–1M, then scale selectively.
+Use `--engines py-seq rust-seq` to limit the CLI to selected modes; the default remains the full suite. Use `--python` to specify conventional CPython and `--free-python` to specify its free-threaded counterpart. The live UI caps runs at two million rows; CLI runs above five million require `--allow-large`. The generator allows 175.2M records, but that is not a recommended in-memory Python workload on a 24GB machine. Tuple materialisation and process copies can exhaust memory. Start at 100K–1M, then scale selectively.
 
 ## Tests
 

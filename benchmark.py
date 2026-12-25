@@ -12,6 +12,7 @@ import sys
 import tempfile
 from workload import generate, MAX_ROWS
 
+ENGINE_IDS = ("py-seq", "py-thread", "py-process", "ft-on", "ft-off", "rust-seq", "rust-thread")
 ROOT = Path(__file__).resolve().parent
 ENGINE = ROOT / "python_engine/engine.py"
 RUST = ROOT / "rust/target/release" / ("runtime-lab.exe" if os.name == "nt" else "runtime-lab")
@@ -28,13 +29,15 @@ def find_free(explicit=None):
 
 def benchmark(rows=250000, workers=4, days=730, region=-1, grouping="region",
               rounds=8, repeats=3, python=sys.executable, free_python=None,
-              output=None, build=True, allow_large=False):
+              output=None, build=True, allow_large=False, engine_ids=None, progress=None):
     if not 1<=rows<=MAX_ROWS or not 1<=workers<=32 or not 1<=repeats<=10:
         raise ValueError("Invalid rows, workers or repeats")
     if not 1<=days<=1095 or not -1<=region<=7 or grouping not in ("region","category") or not 1<=rounds<=100:
         raise ValueError("Invalid query")
     if rows>5_000_000 and not allow_large:
         raise ValueError("More than 5M rows requires --allow-large; Python tuples and process copies may exhaust RAM")
+    if engine_ids is not None and (not engine_ids or len(set(engine_ids)) != len(engine_ids) or any(x not in ENGINE_IDS for x in engine_ids)):
+        raise ValueError("Invalid engine selection")
     base=probe(python)
     if not base["gil"] or base["free_build"]:
         raise ValueError("--python must point to conventional GIL-enabled CPython")
@@ -62,10 +65,24 @@ def benchmark(rows=250000, workers=4, days=730, region=-1, grouping="region",
                       ("rust-thread","Rust / threads",[str(RUST)],"threads")])
     else:
         skipped["rust"]="Install Rust and run cargo build --release --manifest-path rust/Cargo.toml."
+    if engine_ids is not None:
+        specs=[spec for spec in specs if spec[0] in engine_ids]
+        if not any(x.startswith("rust-") for x in engine_ids):
+            skipped.pop("rust",None)
+        if not any(x.startswith("ft-") for x in engine_ids):
+            skipped.pop("free-threaded",None)
+    if not specs:
+        raise ValueError("No selected engine is available: " + str(skipped))
+    def report(stage, **detail):
+        if progress:
+            progress(dict(stage=stage, **detail))
     raw={key:[] for key,_,_,_ in specs}
+    completed=0
+    total_runs=len(specs)*repeats
     reference=None
     with tempfile.TemporaryDirectory(prefix="runtime-lab-") as tmp:
         path=Path(tmp)/"rows.bin"
+        report("dataset", completed=0, total=total_runs)
         generate(path,rows)
         # Warm filesystem cache independently of measured engines.
         with path.open("rb") as f:
@@ -76,6 +93,7 @@ def benchmark(rows=250000, workers=4, days=730, region=-1, grouping="region",
             order=specs[trial%len(specs):]+specs[:trial%len(specs)]
             for key,label,prefix,mode in order:
                 print(f"Trial {trial+1}/{repeats}: {label}",file=sys.stderr,flush=True)
+                report("running", engine=key, label=label, trial=trial+1, repeats=repeats, completed=completed, total=total_runs)
                 cmd=[*prefix,str(path),mode,str(workers),str(days),str(region),grouping,str(rounds)]
                 result=json.loads(subprocess.check_output(cmd,text=True))
                 if key=="ft-off" and result["gil_enabled"] is not False:
@@ -88,6 +106,8 @@ def benchmark(rows=250000, workers=4, days=730, region=-1, grouping="region",
                 if actual!=reference:
                     raise RuntimeError(f"INVALID: {label} returned different aggregates")
                 raw[key].append(result)
+                completed+=1
+                report("validated", engine=key, label=label, trial=trial+1, repeats=repeats, completed=completed, total=total_runs)
     engines=[]
     for key,label,_,_ in specs:
         trials=raw[key]
@@ -104,10 +124,11 @@ def benchmark(rows=250000, workers=4, days=730, region=-1, grouping="region",
                        "python":base["version"],"matched_free_threaded_version":same_version},
             "query":{"rows":rows,"workers":workers,"days":days,"region":region,"grouping":grouping,"rounds":rounds,"repeats":repeats},
             "validated":True,"matched_records":sum(reference[0]),"total_sum":sum(reference[1]),
-            "engines":engines,"skipped":skipped}
+            "engines":engines,"skipped":skipped,"requested_engines":list(engine_ids) if engine_ids else list(ENGINE_IDS)}
     if output:
         path=Path(output);path.parent.mkdir(parents=True,exist_ok=True)
         temp=path.with_suffix(".tmp");temp.write_text(json.dumps(result,indent=2)+"\n");temp.replace(path)
+    report("complete",completed=total_runs,total=total_runs)
     return result
 
 def main():
@@ -118,8 +139,9 @@ def main():
     p.add_argument("--rounds",type=int,default=8);p.add_argument("--repeats",type=int,default=3)
     p.add_argument("--python",default=sys.executable);p.add_argument("--free-python")
     p.add_argument("--output",default=str(ROOT/"results/latest.json"))
+    p.add_argument("--engines",nargs="+",choices=ENGINE_IDS)
     p.add_argument("--no-build",action="store_true");p.add_argument("--allow-large",action="store_true")
-    a=p.parse_args();opts=vars(a);opts["build"]=not opts.pop("no_build")
+    a=p.parse_args();opts=vars(a);opts["build"]=not opts.pop("no_build");opts["engine_ids"]=opts.pop("engines")
     result=benchmark(**opts)
     for e in result["engines"]:
         print(f'{e["label"]:38s} {e["median_total"]*1000:9.1f} ms')
