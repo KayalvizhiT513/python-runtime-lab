@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from functools import partial
 import shutil
+import json
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -20,7 +21,7 @@ try:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
-        page.wait_for_url("**/theatre.html?v=3")
+        page.wait_for_url("**/theatre.html?v=4")
         page.wait_for_function("document.querySelector('#source-label').textContent.includes('Recorded')")
         page.wait_for_function("document.querySelector('#s0').classList.contains('active')")
         packet = page.locator("#s0 .packet.object").first
@@ -44,6 +45,28 @@ try:
         page.locator('[data-scene="3"]').click()
         assert page.locator("#final-title").is_visible()
         assert page.locator("#gil-off").text_content() != "—"
+        # Mock only the HTTP results here to verify the live UI's request wiring.
+        sample = json.loads((root / "dashboard" / "sample.json").read_text())
+        requested = []
+        page.route("**/api/status", lambda route: route.fulfill(json={"available": True, "engines": {e["id"]: True for e in sample["engines"]}}))
+        def respond_run(route):
+            ids = route.request.post_data_json["engine_ids"]
+            requested.append(ids)
+            route.fulfill(json={**sample, "engines": [e for e in sample["engines"] if e["id"] in ids]})
+        page.route("**/api/run", respond_run)
+        page.reload()
+        page.wait_for_function("document.querySelector('#source-label').textContent.includes('local runner ready')")
+        page.locator("#setup").click()
+        page.locator("#source-select").select_option("live")
+        assert page.locator("#apply-setup").text_content() == "Run baseline now"
+        page.locator("#apply-setup").click()
+        page.wait_for_function("!document.querySelector('#race').disabled && document.querySelector('#py-num').textContent !== '—'", timeout=10000)
+        assert requested[0] == ["py-seq", "rust-seq"]
+        page.locator('[data-scene="3"]').click()
+        page.locator("#run-comparison").click()
+        page.wait_for_function("document.querySelector('#gil-off').textContent !== '—'")
+        assert requested[-1] == ["ft-on", "ft-off", "rust-thread"]
+        assert "Measured" in page.locator("#gil-off-status").text_content()
         assert not errors, errors
         browser.close()
 finally:

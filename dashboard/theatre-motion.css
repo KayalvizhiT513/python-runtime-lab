@@ -46,3 +46,20 @@
 #s0 .verdict-copy{font-size:27px}
 #s0 .note{margin:5px 0 0;padding-top:4px;font-size:18px}
 @media(prefers-reduced-motion:reduce){.packet,.chip-matrix i,.record-stack i,.group-bars i{animation:none!important}.packet{left:calc(var(--i)*20%)}.chip-matrix i{opacity:.65}}
+
+/* Explicit centering at every projector aspect ratio; compact final view. */
+#stage{left:50%;top:50%;transform-origin:center center}
+#s3 .question{font-size:58px;line-height:1.03;margin-bottom:12px}
+#s3 .sub{margin-bottom:10px}
+#s3 .compare-grid{margin-top:0;gap:50px}
+#s3 .compare-cell{padding-top:13px}
+#s3 .compare-cell .big{font-size:104px;line-height:.88}
+#s3 .compare-bottom{margin-top:12px;gap:40px}
+#s3 .delta{padding:16px 22px}
+#s3 .delta .big,#s3 .remaining .big{font-size:90px;line-height:.9}
+#s3 .delta p,#s3 .remaining p{font-size:24px;margin:7px 0 0}
+#s3 .measurement-status,#s3 .remaining .measurement-status{font-size:19px;color:var(--muted);font-weight:400;margin:8px 0 0}
+.compare-action-row{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:14px;min-height:54px}
+.compare-action-row p{margin:0;font-size:21px;color:var(--muted);line-height:1.25;max-width:1000px}
+.compare-action-row .action{font-size:23px;padding:13px 21px;white-space:nowrap}
+#s3 .note{margin:4px 0 0;padding-top:4px;font-size:18px}
