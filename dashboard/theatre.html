@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runtime Theatre — Live Benchmark</title>
+<style>
+:root{font-family:Inter,Arial,sans-serif;color:#f7f8fc;background:#070c19;--bg:#0c1425;--ink:#f7f8fc;--muted:#b9c8e2;--panel:#16243e;--blue:#86adff;--orange:#ffb37e;--mint:#a9efb8;--purple:#d4b4ff;--line:#415271;--black:#111c30}*{box-sizing:border-box}body{margin:0;overflow:hidden}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:4px solid var(--mint);outline-offset:4px}#viewport{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}#stage{width:1600px;height:900px;position:absolute;background:var(--bg);transform-origin:center;display:flex;flex-direction:column;padding:38px 66px 26px;overflow:hidden}.light{--bg:#fcfaf4;--ink:#172237;--muted:#4c5b72;--panel:#e5edfc;--blue:#2458ce;--orange:#a6461e;--mint:#0c7149;--purple:#7745a8;--line:#c0cbe0;--black:#dce6fa}body{color:var(--ink)}.masthead{display:flex;justify-content:space-between;align-items:center;height:46px;flex-shrink:0}.brand{font-weight:850;font-size:29px;letter-spacing:-1.8px}.brand em{font-style:normal;color:var(--blue)}.actions{display:flex;gap:12px;align-items:center}.tag{font-size:21px;font-weight:750;color:var(--muted);padding-right:12px}.quietbtn{color:var(--ink);border:2px solid var(--line);background:transparent;padding:10px 18px;border-radius:12px;font-size:23px;font-weight:750}.quietbtn:hover{background:var(--panel)}.scene{flex:1;min-height:0;display:none;padding-top:24px;position:relative}.scene.active{display:flex;flex-direction:column}.question{font-size:66px;font-weight:850;line-height:1.02;letter-spacing:-3.2px;margin:0 0 22px;max-width:1430px}.sub{font-size:28px;font-weight:550;color:var(--muted);margin:0 0 22px;line-height:1.2}.accent{color:var(--mint)}.py{color:var(--blue)}.rs{color:var(--orange)}.big{font-size:120px;font-weight:850;line-height:.96;letter-spacing:-8px;font-variant-numeric:tabular-nums;white-space:nowrap}.big small{font-size:48px;font-weight:700;letter-spacing:-2px;margin-left:8px}.race-top{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center;margin:10px 0 24px}.score{border-top:4px solid currentColor;padding-top:18px;display:flex;justify-content:space-between;align-items:end;gap:10px}.score .lang{font-size:34px;font-weight:800;letter-spacing:-1px}.score .mode{color:var(--muted);font-size:25px;margin:12px 0 5px}.race-tracks{position:relative;border-top:2px solid var(--line);border-bottom:2px solid var(--line);padding:20px 0 24px;display:grid;gap:18px}.race-row{display:grid;grid-template-columns:240px 1fr 110px;gap:22px;align-items:center}.track-label{font-size:30px;font-weight:800;display:flex;align-items:center;gap:14px}.track-label .dot{width:21px;height:21px;border-radius:50%;background:currentColor}.track{height:42px;position:relative;background:var(--panel);border-radius:9px;overflow:hidden;background-image:repeating-linear-gradient(90deg,transparent,transparent calc(10% - 1px),var(--line) calc(10% - 1px),var(--line) 10%)}.track .fill{position:absolute;top:0;bottom:0;left:0;background:currentColor;border-radius:7px;width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}.finish{font-size:27px;font-weight:850;text-align:right}.race-verdict{display:flex;align-items:center;justify-content:space-between;margin-top:30px;gap:22px}.verdict-number{font-size:94px;letter-spacing:-5px;font-weight:900;line-height:.9;color:var(--mint)}.verdict-copy{font-size:34px;line-height:1.12;font-weight:780;max-width:700px}.vert{display:flex;gap:24px;align-items:center}.action{background:#c1f1bd;color:#16282a;border:0;border-radius:14px;padding:17px 26px;font-size:29px;font-weight:850;white-space:nowrap;box-shadow:0 6px 0 #4a7c54}.action:active{transform:translateY(3px);box-shadow:0 3px 0 #4a7c54}.foot{display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:2px solid var(--line);padding-top:17px;height:68px;flex-shrink:0}.nav{display:flex;gap:12px}.nav button{border:2px solid var(--line);background:transparent;padding:10px 19px;border-radius:9px;font-size:24px;font-weight:750;color:var(--muted)}.nav button.active{border-color:var(--blue);color:var(--ink);background:var(--panel)}.next{display:flex;gap:10px}.next button{background:var(--ink);color:var(--bg);padding:10px 18px;font-size:25px;font-weight:850;border:0;border-radius:9px}.next button:disabled{opacity:.3;cursor:not-allowed}.legend{display:flex;gap:26px;align-items:center;margin:10px 0 24px}.legend span{display:flex;align-items:center;gap:8px;font-size:27px;font-weight:700}.swatch{width:21px;height:21px;border-radius:4px}.segment-track{height:86px;background:var(--panel);display:flex;border-radius:10px;overflow:hidden}.seg{display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#172237;font-size:32px;font-weight:850;white-space:nowrap}.decode{background:#ceb0f7}.execute{background:#8db6ff}.other{background:#9baac1}.split-row{display:grid;grid-template-columns:210px 1fr 190px;align-items:center;gap:18px;margin-bottom:21px}.split-row .label{font-size:36px;font-weight:850}.split-row .total{font-size:40px;font-weight:850;text-align:right;white-space:nowrap}.break-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:17px}.break-grid article{border-top:4px solid var(--line);padding-top:13px}.break-grid .value{font-weight:850;font-size:86px;letter-spacing:-4px;line-height:1.05}.break-grid .label{font-size:30px;font-weight:800;margin-bottom:8px}.break-grid p{font-size:26px;color:var(--muted);line-height:1.3;margin:6px 0 0}.note{font-size:24px;color:var(--muted);line-height:1.2;margin-top:auto;padding-top:18px}.arch-select{display:flex;gap:13px;margin:2px 0 22px}.arch-select button{color:var(--muted);font-size:29px;font-weight:800;padding:15px 25px;flex:1;border:2px solid var(--line);background:transparent;border-radius:12px}.arch-select button.active{color:var(--bg);background:var(--blue);border-color:var(--blue)}.architecture-view{display:grid;grid-template-columns:1.5fr 0.85fr;gap:38px;align-items:stretch;flex:1;min-height:0}.cpu-area{display:flex;flex-direction:column;gap:15px;justify-content:center}.cpu-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.cpu{min-height:185px;border:3px solid var(--line);background:var(--panel);border-radius:17px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:12px}.cpu.active-core{border-color:var(--mint);color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--bg))}.chip-icon{height:60px;width:60px;border:4px solid currentColor;border-radius:8px;position:relative}.chip-icon:before,.chip-icon:after{content:'';position:absolute;top:-13px;bottom:-13px;width:82px;left:-15px;background:repeating-linear-gradient(180deg,currentColor 0 3px,transparent 3px 12px);z-index:0;clip-path:polygon(0 0,13% 0,13% 100%,0 100%,0 0,87% 0,100% 0,100% 100%,87% 100%,87% 0)}.chip-icon:after{transform:rotate(90deg)}.chip-inner{position:absolute;inset:12px;border:3px solid currentColor;border-radius:3px}.cpu strong{font-size:32px}.cpu span{font-size:24px;font-weight:700}.gate{display:flex;justify-content:center;align-items:center;gap:14px;font-size:31px;font-weight:750;color:var(--ink);padding:14px;border:2px dashed var(--line);border-radius:12px;min-height:70px}.gate .barrier{display:inline-block;background:var(--orange);width:9px;height:33px;transform:rotate(18deg)}.architecture-result{border-left:2px solid var(--line);padding-left:40px;display:flex;flex-direction:column;justify-content:center;gap:16px}.architecture-result .big{font-size:100px;letter-spacing:-6px}.architecture-result strong{font-size:31px}.architecture-result p{font-size:28px;color:var(--muted);line-height:1.24;margin:0}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:16px 0 28px}.compare-cell{border-top:4px solid var(--line);padding-top:18px}.compare-cell .big{font-size:105px}.compare-cell .label{font-size:31px;font-weight:760;margin-bottom:17px}.compare-bottom{display:grid;grid-template-columns:0.75fr 1.25fr;gap:34px;align-items:center;margin-top:12px}.delta{background:var(--mint);border-radius:19px;color:#122925;padding:26px}.delta .big{font-size:102px}.delta p{font-size:34px;font-weight:800;margin:10px 0 0}.remaining{padding:14px 0 14px 30px;border-left:2px solid var(--line)}.remaining .label{font-size:30px;font-weight:800;margin-bottom:12px}.remaining .big{color:var(--orange);font-size:104px}.remaining p{font-size:31px;font-weight:750;margin:12px 0 0}.tiny{font-size:20px;font-weight:650;color:var(--muted)}.race-active .fill{transition-timing-function:linear}.hidden{display:none!important}@media(prefers-reduced-motion:reduce){.track .fill{transition:none!important}}
+
+
+
+
+
+
+/* Editorial, projection-first art direction. */
+:root{font-family:Manrope,Arial,sans-serif;--bg:#192126;--ink:#f0eee7;--muted:#b6c0bd;--panel:#242f34;--blue:#a5c4ca;--orange:#d0af95;--mint:#c2cfb2;--purple:#c9bad6;--line:#556160;--black:#1f292d;--ambient:#35464a;--wash:#2b3333;--ease:cubic-bezier(.22,.76,.25,1);background:#101719;color:var(--ink)}
+body{background:#101719}body.light{--bg:#f5f1e9;--ink:#283334;--muted:#576663;--panel:#e9e5db;--blue:#416d77;--orange:#9c6746;--mint:#536b47;--purple:#71618a;--line:#b7bcb1;--black:#e7e3db;--ambient:#e2e7dc;--wash:#efe3d8;background:#dedbd2}
+#stage{background:radial-gradient(ellipse at 88% 3%,var(--ambient) -40%,transparent 57%),radial-gradient(ellipse at 4% 105%,var(--wash),transparent 45%),var(--bg);transition:background .65s var(--ease),color .4s var(--ease);isolation:isolate}
+#stage:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.018),transparent 45%);z-index:-1}
+.masthead{height:46px}.brand{font-family:Manrope,sans-serif;font-size:27px;letter-spacing:-1.25px;font-weight:700}.brand em{font-weight:400;color:var(--muted)}
+.tag{font-size:19px;letter-spacing:.08em;color:var(--muted);font-weight:400}.quietbtn{border:1px solid var(--line);border-radius:28px;padding:10px 18px;font-weight:700;font-size:22px;transition:background .35s var(--ease),border .35s var(--ease),transform .35s var(--ease)}.quietbtn:hover{transform:translateY(-2px)}
+.question{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:67px;letter-spacing:-2.5px;line-height:1.025;margin-bottom:20px}.question .accent{font-style:italic;font-weight:400;color:var(--mint)}.sub{font-size:26px;font-weight:400;letter-spacing:-.6px;margin-bottom:22px}.big,.verdict-number,.break-grid .value,.split-row .total,.delta .big,.remaining .big{font-family:Barlow,Manrope,sans-serif;font-weight:700;letter-spacing:-2.5px;font-variant-numeric:tabular-nums}.big{font-size:142px;line-height:.81}.big small{font-family:Manrope,sans-serif;font-size:35px;font-weight:400;letter-spacing:-1.2px;margin-left:10px}.race-top{gap:70px;margin:13px 0 23px}.score{border-top:2px solid var(--line);padding-top:22px;align-items:center;gap:14px;position:relative}.score:before{content:"";position:absolute;top:-2px;left:0;width:78px;height:3px;background:currentColor;opacity:.8}.score .lang{font-size:26px;letter-spacing:2px;font-weight:700}.score .mode{font-size:25px;font-weight:400;margin:9px 0 0}.score .big{color:var(--ink)}.track-label{font-size:29px;font-weight:700;letter-spacing:-.7px}.track-label .dot{width:13px;height:13px}.race-tracks{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:19px 0 22px;gap:21px}.track{height:34px;border-radius:30px;background:color-mix(in srgb,var(--panel) 86%,var(--line));background-image:repeating-linear-gradient(90deg,transparent,transparent calc(10% - 1px),color-mix(in srgb,var(--line) 65%,transparent) calc(10% - 1px),color-mix(in srgb,var(--line) 65%,transparent) 10%)}.track .fill{background:linear-gradient(90deg,color-mix(in srgb,currentColor 58%,var(--panel)),currentColor);border-radius:30px;box-shadow:0 0 20px color-mix(in srgb,currentColor 15%,transparent);transition:width 1s var(--ease)}.finish{font-size:23px;font-weight:700;letter-spacing:.5px;transition:opacity .4s,transform .4s}.finish.done{animation:finishIn .65s var(--ease) both}@keyframes finishIn{from{opacity:.2;transform:translateX(-9px)}to{opacity:1;transform:none}}
+.race-verdict{margin-top:28px}.verdict-number{font-size:109px;color:var(--mint);letter-spacing:-2px}.verdict-copy{font-weight:700;letter-spacing:-1.1px;font-size:31px;max-width:690px}.action{font-size:26px;font-weight:700;padding:16px 25px;border:1px solid var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--panel));color:var(--ink);border-radius:34px;box-shadow:none;transition:transform .35s var(--ease),background .35s var(--ease),box-shadow .35s var(--ease)}.action:hover{background:color-mix(in srgb,var(--mint) 25%,var(--panel));transform:translateY(-3px);box-shadow:0 9px 25px #00000016}.action:active{transform:translateY(0);box-shadow:none}.action:disabled{opacity:.6;cursor:wait}.note{font-size:21px;font-weight:400;color:var(--muted);padding-top:14px}.foot{border-top:1px solid var(--line);margin-top:auto;position:relative;z-index:5}.nav{gap:10px}.nav button{border:1px solid transparent;border-radius:32px;padding:10px 20px;color:var(--muted);font-size:23px;font-weight:700;transition:background .35s var(--ease),color .35s var(--ease),border .35s var(--ease)}.nav button.active{border:1px solid var(--line);background:var(--panel);color:var(--ink)}.next button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:32px;font-size:24px;font-weight:700;transition:background .35s var(--ease)}.next button:hover:not(:disabled){background:color-mix(in srgb,var(--blue) 15%,var(--panel))}
+.legend{margin:10px 0 22px;gap:35px}.legend span{font-size:25px;font-weight:700;letter-spacing:-.7px}.swatch{width:16px;height:16px;border-radius:50%}.decode{background:linear-gradient(110deg,#bcaacb,#d5c4dd)}.execute{background:linear-gradient(110deg,#91b2bd,#b2cbd0)}.other{background:#8f9c9e}.light .decode{background:#b9a8cc}.light .execute{background:#91afb6}.segment-track{height:76px;border-radius:13px;background:color-mix(in srgb,var(--panel) 90%,var(--line))}.seg{font-weight:700;font-family:Manrope,sans-serif;font-size:28px;color:#202c30;transition:width 1.05s var(--ease),opacity .45s var(--ease);overflow:hidden}.split-row{margin-bottom:22px}.split-row .label{font-size:34px;font-weight:700;letter-spacing:-.8px}.split-row .total{font-size:45px;color:var(--ink)}.break-grid article{border-top:1px solid var(--line);padding-top:17px;position:relative}.break-grid article:before{content:"";width:55px;height:3px;position:absolute;left:0;top:-2px;background:var(--purple)}.break-grid article:nth-child(2):before{background:var(--blue)}.break-grid .value{font-size:91px;line-height:.98;letter-spacing:-1px}.break-grid .label{font-size:28px;font-weight:700;letter-spacing:-.6px}.break-grid p{font-size:25px;letter-spacing:-.45px;line-height:1.3;color:var(--muted)}.tiny{font-family:Manrope,sans-serif;font-size:20px;font-weight:400;color:var(--muted)}
+.arch-select button{border:1px solid var(--line);border-radius:32px;padding:15px 26px;font-size:27px;font-weight:700;transition:background .55s var(--ease),color .55s var(--ease),border .55s var(--ease),transform .55s var(--ease)}.arch-select button.active{background:color-mix(in srgb,var(--blue) 20%,var(--panel));color:var(--ink);border-color:var(--blue)}.arch-select button:hover{transform:translateY(-2px)}.architecture-view{gap:40px}.architecture-result{border-left:1px solid var(--line);padding-left:38px}.architecture-result .big{font-size:128px;color:var(--ink);letter-spacing:-2px}.architecture-result strong{font-size:30px;font-weight:700}.architecture-result p{font-size:26px;line-height:1.35;letter-spacing:-.4px}.gate{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 65%,transparent);border-radius:14px;font-size:27px;font-weight:700;padding:15px;transition:background .6s var(--ease),color .6s var(--ease);min-height:64px;position:relative;overflow:hidden}.gate>.barrier{background:var(--orange);width:6px;height:26px;transform:none;border-radius:8px}.cpu{border:1px solid var(--line);background:linear-gradient(150deg,color-mix(in srgb,var(--panel) 85%,var(--line)),var(--panel));border-radius:17px;gap:12px;min-height:181px;overflow:hidden;transition:background .65s var(--ease),color .55s var(--ease),border-color .55s var(--ease),box-shadow .65s var(--ease),transform .6s var(--ease)}.cpu.active-core{border:1px solid var(--mint);background:linear-gradient(155deg,color-mix(in srgb,var(--mint) 21%,var(--panel)),var(--panel));color:var(--mint);box-shadow:inset 0 0 28px color-mix(in srgb,var(--mint) 12%,transparent);transform:translateY(-3px)}.cpu strong{font-size:27px;font-weight:700}.cpu span{font-size:22px;font-weight:400}.chip-icon{width:72px;height:56px;border:1px solid currentColor;border-radius:9px;padding:7px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:4px}.chip-icon:before,.chip-icon:after,.chip-inner{display:none}.chip-icon i{background:currentColor;opacity:.12;border-radius:3px;transition:opacity .55s var(--ease)}.cpu.active-core .chip-icon i{animation:cellFlow 2.3s ease-in-out infinite;animation-delay:calc(var(--cell)*-.13s)}@keyframes cellFlow{0%,100%{opacity:.25}45%{opacity:.84}}
+.compare-grid{gap:60px;margin-top:14px}.compare-cell{border-top:1px solid var(--line);padding-top:23px;position:relative}.compare-cell:before{content:"";position:absolute;top:-2px;left:0;width:84px;height:3px;background:var(--blue)}.compare-cell:nth-child(2):before{background:var(--mint)}.compare-cell .big{color:var(--ink);font-size:132px}.compare-cell .label{font-size:28px;font-weight:700;letter-spacing:1px}.compare-bottom{gap:44px;margin-top:20px}.delta{border:1px solid var(--line);background:color-mix(in srgb,var(--mint) 10%,var(--panel));color:var(--mint);padding:23px 27px;border-radius:18px;box-shadow:none}.delta .big{font-size:124px;letter-spacing:-1px}.delta p{font-size:29px;font-weight:700;color:var(--ink);margin-top:7px}.remaining{border-left:1px solid var(--line);padding-left:32px}.remaining .label{font-size:28px;letter-spacing:.8px;font-weight:700}.remaining .big{font-size:124px;color:var(--ink)}.remaining p{font-size:28px;font-weight:700;color:var(--orange)}
+/* Overlap scenes for an actual continuous crossfade, rather than display:none. */
+.scene{position:absolute;left:66px;right:66px;top:84px;bottom:94px;min-height:0;display:flex;flex-direction:column;padding-top:23px;opacity:0;transform:translate3d(0,17px,0) scale(.994);filter:blur(3px);visibility:hidden;pointer-events:none;transition:opacity .64s var(--ease),transform .64s var(--ease),filter .64s var(--ease),visibility 0s linear .64s;will-change:opacity,transform}
+.scene.active{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0);visibility:visible;pointer-events:auto;transition:opacity .7s var(--ease),transform .7s var(--ease),filter .7s var(--ease),visibility 0s}
+.scene.active>.question{animation:enterUp .72s var(--ease) both}.scene.active>.sub{animation:enterUp .72s .08s var(--ease) both}.scene.active>.race-top,.scene.active>.legend,.scene.active>.arch-select,.scene.active>.compare-grid{animation:enterUp .8s .16s var(--ease) both}.scene.active>.race-tracks,.scene.active>.split-row,.scene.active>.architecture-view,.scene.active>.compare-bottom{animation:enterUp .8s .22s var(--ease) both}.scene.active>.break-grid,.scene.active>.race-verdict{animation:enterUp .8s .32s var(--ease) both}.scene.active>.note{animation:enterUp .6s .42s var(--ease) both}
+@keyframes enterUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.scene,.scene.active,.scene.active>*{animation:none!important;transition:none!important;filter:none!important;transform:none!important}.cpu,.chip-icon i,.seg,.track .fill{animation:none!important;transition:none!important}.finish.done{animation:none!important}button{transition:none!important}}
+</style>
+<link rel="stylesheet" href="theatre-fonts.css">
+<link rel="stylesheet" href="theatre-motion.css"><!-- Embedded font licenses:
+Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+</head>
+<body><div id="viewport"><main id="stage">
+<header class="masthead"><div class="brand">runtime<em>/</em>theatre</div><div class="actions"><span class="tag" id="source-label">Recorded benchmark replay</span><button class="quietbtn" id="setup">⚙ Setup</button><a class="quietbtn detail-link" href="index.html">Details ↗</a><button class="quietbtn" id="theme">☀ Light</button><button class="quietbtn" id="fullscreen">⛶ Fullscreen</button></div></header>
+<section class="scene active" id="s0">
+<h1 class="question">Same computation.<br><span class="accent">Different execution time.</span></h1>
+<p class="sub" id="workload-label">250,000 records · 64 identical group results · one worker each</p>
+<div class="race-top">
+<div class="score py"><div><div class="lang">Python</div><div class="mode">Sequential</div></div><div class="big"><span id="py-num">168.9</span><small>ms</small></div></div>
+<div class="score rs"><div><div class="lang">Rust</div><div class="mode">Sequential</div></div><div class="big"><span id="rs-num">3.67</span><small>ms</small></div></div>
+</div>
+<div class="race-tracks">
+<div class="race-row py"><div class="track-label"><i class="dot"></i> Python</div><div class="track"><div class="fill" id="py-fill" style="width:100%"></div></div><div class="finish" id="py-finish">DONE</div></div>
+<div class="race-row rs"><div class="track-label"><i class="dot"></i> Rust</div><div class="track"><div class="fill" id="rs-fill" style="width:2.17%"></div></div><div class="finish" id="rs-finish">DONE</div></div>
+</div>
+<div class="race-verdict"><div class="vert"><div class="verdict-number" id="race-gap">46×</div><div class="verdict-copy">Python / Rust wall time · what accounts for the difference?</div></div><button class="action" id="race">▶ Replay race</button></div>
+<p class="note" id="race-note">Recorded GitHub Actions timing · scaled playback, not a live benchmark</p>
+</section>
+<section class="scene" id="s1">
+<h1 class="question">Where does <span class="accent">the time go?</span></h1>
+<p class="sub">Follow the same records through two different execution models.</p>
+<div class="diagram-frame"><canvas id="pipeline" width="1468" height="380" role="img" aria-label="Conceptual Python and Rust data pipelines"></canvas></div>
+<div class="pipeline-summary"><div><span>Python total</span><strong id="pipeline-py">168.9 ms</strong></div><div><span>Rust total</span><strong id="pipeline-rs">3.67 ms</strong></div><div class="summary-context"><span>Measured stages · illustrations conceptual</span><strong>Identical aggregate results</strong></div></div>
+<p class="note">Decode includes binary decoding and materialisation; execute includes dispatch and calculation, not pure arithmetic.</p>
+</section>
+<section class="scene" id="s2">
+<h1 class="question">Can Python use <span class="accent">all the cores?</span></h1>
+<p class="sub">Transform the architecture, then rerun the same workload.</p>
+<div class="arch-select"><button data-arch="py-thread" class="active">GIL threads</button><button data-arch="py-process">Processes</button><button data-arch="ft-off">Free-threaded</button></div>
+<div class="architecture-view"><div class="architecture-canvas"><canvas id="architecture-canvas" width="930" height="365" role="img" aria-label="Conceptual data partitions, GIL gate and worker execution lanes"></canvas><p class="tiny" id="arch-caption">Conceptual four-lane schedule, not live core telemetry.</p></div>
+<div class="architecture-result"><strong id="arch-title" class="py">GIL-enabled threads</strong><div class="big py"><span id="arch-time">170.5</span><small>ms</small></div><p id="arch-explanation">Threads share data, but the GIL restricts simultaneous CPU-bound Python execution.</p><button class="action" id="arch-replay">▶ Replay this mode</button><p class="tiny" id="arch-status">Recorded measurement</p></div></div>
+</section>
+<section class="scene" id="s3">
+<h1 class="question" id="final-title">Removing the GIL <span class="accent">helped.</span><br>But did it close the gap?</h1>
+<p class="sub">Same free-threaded CPython build · 4 workers</p>
+<div class="compare-grid"><div class="compare-cell"><div class="label py">GIL enabled</div><div class="big py"><span id="gil-on">183.1</span><small>ms</small></div></div><div class="compare-cell"><div class="label accent">GIL disabled</div><div class="big accent"><span id="gil-off">126.0</span><small>ms</small></div></div></div>
+<div class="compare-bottom"><div class="delta"><div class="big" id="gil-delta">31.2%</div><p id="gil-delta-label">Less wall time</p></div><div class="remaining"><div class="label rs">Rust · 4 threads</div><div class="big"><span id="final-rust">3.19</span><small>ms</small></div><p id="remaining-gap">39.5× remaining wall-time ratio</p></div></div>
+<p class="note">Removing the GIL improves parallelism, not the entire execution model. Measured results for this workload only.</p>
+</section>
+<footer class="foot"><nav class="nav" aria-label="Experiment scenes"><button data-scene="0" class="active">01 Race</button><button data-scene="1">02 Time split</button><button data-scene="2">03 Architecture</button><button data-scene="3">04 Compare</button></nav><div class="next"><button id="prev" aria-label="Previous scene" disabled>←</button><button id="next" aria-label="Next scene">Next →</button></div></footer>
+<div class="notice-overlay" id="notice-overlay" hidden role="status"></div>
+<dialog id="setup-dialog"><form id="setup-form"><div class="dialog-head"><h2>Experiment setup</h2><button type="button" id="close-setup" class="quietbtn">Close</button></div><label>Execution source<select id="source-select"><option value="replay">Recorded CI replay</option><option value="live">Run on this machine</option></select></label><div class="setup-grid"><label>Rows<select name="rows"><option value="100000">100,000</option><option value="250000" selected>250,000</option><option value="1000000">1,000,000</option><option value="2000000">2,000,000</option></select></label><label>Workers<select name="workers"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>12</option></select></label><label>Filter days<select name="days"><option value="365">365</option><option value="730" selected>730</option><option value="1095">1095</option></select></label><label>Region<select name="region"><option value="-1">All</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label>Group by<select name="grouping"><option value="region">Region → category</option><option value="category">Category → region</option></select></label><label>Rounds<select name="rounds"><option>1</option><option selected>8</option><option>16</option><option>32</option></select></label><label>Trials<select name="repeats"><option>1</option><option selected>3</option></select></label></div><p id="setup-note">Replay locks the original recorded workload.</p><button class="action" type="submit">Apply &amp; reset</button></form></dialog>
+</main></div>
+<script src="theatre.js"></script></body></html>
