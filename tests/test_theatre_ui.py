@@ -36,6 +36,16 @@ class TheatreTests(unittest.TestCase):
         self.assertIn('@keyframes packetTravel',css)
         self.assertIn('animation:packetTravel',css)
         self.assertIn('theatre.html',(ROOT/"dashboard/details.html").read_text())
+    def test_split_variations_and_stage_coverage(self):
+        theatre=(ROOT/"dashboard/theatre.html").read_text()
+        screen=theatre.split('id="s1">',1)[1].split('</section>',1)[0]
+        for name in ("py-seq","py-thread","py-process","ft-on","ft-off"):
+            self.assertIn(f'data-split="{name}"',screen)
+        self.assertIn('id="phase-body"',screen)
+        self.assertIn('id="modes-dialog"',theatre)
+        js=(ROOT/"dashboard/theatre.js").read_text()
+        for phase in ("read","convert","prepare","execute","shutdown","merge","cleanup","other"):
+            self.assertIn(f"['{phase}',",js)
     def test_replay_has_all_architectures(self):
         d=json.loads((ROOT/"dashboard/sample.json").read_text())
         expected={"py-seq","py-thread","py-process","ft-on","ft-off","rust-seq","rust-thread"}

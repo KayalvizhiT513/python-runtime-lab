@@ -21,7 +21,7 @@ try:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
-        page.wait_for_url("**/theatre.html?v=4")
+        page.wait_for_url("**/theatre.html?v=5")
         page.wait_for_function("document.querySelector('#source-label').textContent.includes('Recorded')")
         page.wait_for_function("document.querySelector('#s0').classList.contains('active')")
         packet = page.locator("#s0 .packet.object").first
@@ -38,6 +38,20 @@ try:
           const c = document.querySelector('#pipeline');
           return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v!==0);
         }""")
+        # Every Python variation has its own measured stage values.
+        for mode in ("py-seq", "py-thread", "py-process", "ft-on", "ft-off"):
+            page.locator(f'[data-split="{mode}"]').click()
+            assert page.locator(f'[data-split="{mode}"]').get_attribute("aria-pressed") == "true"
+            assert page.locator("#phase-body tr").count() == 2
+            assert page.locator("#phase-body tr").first.locator("td").count() == 10
+            assert page.locator("#phase-body tr").first.locator("td").last.text_content() != "—"
+        page.locator("#all-modes").click()
+        assert page.locator("#mode-bars .mode-row").count() == 7
+        page.locator("#mode-bars .mode-name").filter(has_text="Python · Processes").click()
+        assert page.locator('[data-split="py-process"]').get_attribute("aria-pressed") == "true"
+        page.locator("#phase-info").click()
+        assert page.locator("#phase-guide-grid article").count() == 8
+        page.locator("#close-phase").click()
         page.locator('[data-scene="2"]').click()
         assert page.locator("#architecture-canvas").is_visible()
         page.locator('[data-arch="ft-off"]').click()
@@ -62,9 +76,20 @@ try:
         page.locator("#apply-setup").click()
         page.wait_for_function("!document.querySelector('#race').disabled && document.querySelector('#py-num').textContent !== '—'", timeout=10000)
         assert requested[0] == ["py-seq", "rust-seq"]
+        page.locator('[data-scene="1"]').click()
+        page.locator('[data-split="py-process"]').click()
+        assert page.locator("#phase-body tr").first.locator("td").last.text_content() == "—"
+        page.locator("#run-split").click()
+        page.wait_for_function("document.querySelector('#phase-body tr td:last-child').textContent !== '—'")
+        assert requested[-1] == ["py-process", "rust-thread"]
+        page.locator("#all-modes").click()
+        page.locator("#run-all").click()
+        page.wait_for_function("document.querySelector('#modes-dialog').open && document.querySelector('#modes-status').textContent.includes('7 / 7')")
+        assert len(requested[-1]) == 7
+        page.locator("#close-modes").click()
         page.locator('[data-scene="3"]').click()
         page.locator("#run-comparison").click()
-        page.wait_for_function("document.querySelector('#gil-off').textContent !== '—'")
+        page.wait_for_function("!document.querySelector('#run-comparison').disabled && document.querySelector('#gil-off').textContent !== '—'")
         assert requested[-1] == ["ft-on", "ft-off", "rust-thread"]
         assert "Measured" in page.locator("#gil-off-status").text_content()
         assert not errors, errors

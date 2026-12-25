@@ -29,7 +29,7 @@ body{background:#101719}body.light{--bg:#f5f1e9;--ink:#283334;--muted:#576663;--
 @media(prefers-reduced-motion:reduce){.scene,.scene.active,.scene.active>*{animation:none!important;transition:none!important;filter:none!important;transform:none!important}.cpu,.chip-icon i,.seg,.track .fill{animation:none!important;transition:none!important}.finish.done{animation:none!important}button{transition:none!important}}
 </style>
 <link rel="stylesheet" href="theatre-fonts.css">
-<link rel="stylesheet" href="theatre-motion.css?v=4"><!-- Embedded font licenses:
+<link rel="stylesheet" href="theatre-motion.css?v=5"><!-- Embedded font licenses:
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -349,17 +349,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </section>
 <section class="scene" id="s1">
 <h1 class="question">Where does <span class="accent">the time go?</span></h1>
-<p class="sub">Follow the same records through two different execution models.</p>
-<div class="diagram-frame"><canvas id="pipeline" width="1468" height="380" role="img" aria-label="Conceptual Python and Rust data pipelines"></canvas></div>
-<div class="pipeline-summary"><div><span>Python total</span><strong id="pipeline-py">168.9 ms</strong></div><div><span>Rust total</span><strong id="pipeline-rs">3.67 ms</strong></div><div class="summary-context"><span>Measured stages · illustrations conceptual</span><strong>Identical aggregate results</strong></div></div>
-<p class="note">Decode includes binary decoding and materialisation; execute includes dispatch and calculation, not pure arithmetic.</p>
+<div class="split-toolbar"><div class="split-modes" aria-label="Python timing variation">
+<button data-split="py-seq" class="active">Sequential</button><button data-split="py-thread">GIL threads</button><button data-split="py-process">Processes</button><button data-split="ft-on">FT · GIL on</button><button data-split="ft-off">FT · GIL off</button>
+</div><div class="split-actions"><button class="quietbtn" id="run-split" hidden>▶ Run pair</button><button class="quietbtn" id="all-modes">All modes ↗</button></div></div>
+<div class="split-context"><span id="split-context-label">One worker each · identical workload</span><span id="split-validation">Identical aggregate results</span></div>
+<div class="diagram-frame"><canvas id="pipeline" width="1468" height="268" role="img" aria-label="Conceptual Python and Rust data pipelines for the selected architecture"></canvas></div>
+<table class="phase-table" aria-label="Measured wall-clock timing breakdown in milliseconds"><thead><tr id="phase-head"><th>Time (ms)</th></tr></thead><tbody id="phase-body"></tbody></table>
+<div class="split-observations"><div><span>Compared to Python sequential</span><strong id="split-delta">Baseline</strong></div><div><span>Worker CPU / execute</span><strong id="split-cpu">—</strong></div><div><span>Python parent cyclic GC</span><strong id="split-gc">—</strong></div><button id="phase-info" class="text-action">Measurement guide ↗</button></div>
+<p class="note split-note" id="split-status">GC overlaps measured phases. Execute includes dispatch, computation and result transfer.</p>
 </section>
 <section class="scene" id="s2">
 <h1 class="question">Can Python use <span class="accent">all the cores?</span></h1>
 <p class="sub">Transform the architecture, then rerun the same workload.</p>
 <div class="arch-select"><button data-arch="py-thread" class="active">GIL threads</button><button data-arch="py-process">Processes</button><button data-arch="ft-off">Free-threaded</button></div>
 <div class="architecture-view"><div class="architecture-canvas"><canvas id="architecture-canvas" width="930" height="365" role="img" aria-label="Conceptual data partitions, GIL gate and worker execution lanes"></canvas><p class="tiny" id="arch-caption">Conceptual four-lane schedule, not live core telemetry.</p></div>
-<div class="architecture-result"><strong id="arch-title" class="py">GIL-enabled threads</strong><div class="big py"><span id="arch-time">170.5</span><small>ms</small></div><p id="arch-explanation">Threads share data, but the GIL restricts simultaneous CPU-bound Python execution.</p><button class="action" id="arch-replay">▶ Replay this mode</button><p class="tiny" id="arch-status">Recorded measurement</p></div></div>
+<div class="architecture-result"><strong id="arch-title" class="py">GIL-enabled threads</strong><div class="big py"><span id="arch-time">170.5</span><small>ms</small></div><p id="arch-explanation">Threads share data, but the GIL restricts simultaneous CPU-bound Python execution.</p><button class="action" id="arch-replay">▶ Replay this mode</button><p class="tiny" id="arch-status">Recorded measurement</p><button class="text-action" id="arch-split">View this time split →</button></div></div>
 </section>
 <section class="scene" id="s3">
 <h1 class="question" id="final-title">Removing the GIL <span class="accent">helped.</span><br>But did it close the gap?</h1>
@@ -370,6 +374,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </section>
 <footer class="foot"><nav class="nav" aria-label="Experiment scenes"><button data-scene="0" class="active">01 Race</button><button data-scene="1">02 Time split</button><button data-scene="2">03 Architecture</button><button data-scene="3">04 Compare</button></nav><div class="next"><button id="prev" aria-label="Previous scene" disabled>←</button><button id="next" aria-label="Next scene">Next →</button></div></footer>
 <div class="notice-overlay" id="notice-overlay" hidden role="status"></div>
+<dialog id="modes-dialog" class="timing-dialog"><div class="dialog-head"><div><h2>Every runtime, one workload.</h2><p>Measured wall time · all bars use the same scale</p></div><button class="quietbtn" id="close-modes">Close</button></div>
+<div class="phase-legend" id="mode-legend"></div><div id="mode-bars"></div><div class="modes-footer"><p id="modes-status">Select a Python variation to inspect its full timing split.</p><button class="action" id="run-all" hidden>▶ Run all modes</button></div></dialog>
+<dialog id="phase-dialog" class="timing-dialog guide-dialog"><div class="dialog-head"><div><h2>What are we measuring?</h2><p>Non-overlapping wall-time phases, plus separate diagnostics.</p></div><button class="quietbtn" id="close-phase">Close</button></div><div id="phase-guide-grid"></div><div class="guide-extra"><div><strong>Worker CPU / execute</strong><p>Sum of worker CPU time divided by dispatch-to-results wall time. Approximate cores doing work on average, not time waiting for the GIL.</p></div><div><strong>Parent cyclic GC</strong><p>Overlaps the timed stages; excludes reference counting and child-process GC. Do not add it to total wall time.</p></div><div><strong>GIL impact</strong><p>Compare the same free-threaded binary with GIL on and off. The difference is not a direct measurement of GIL wait time.</p></div></div></dialog>
 <dialog id="setup-dialog"><form id="setup-form"><div class="dialog-head"><h2>Experiment setup</h2><button type="button" id="close-setup" class="quietbtn">Close</button></div><label>Execution source<select id="source-select"><option value="replay">Recorded CI replay</option><option value="live">Run on this machine</option></select></label><div class="setup-grid"><label>Rows<select name="rows"><option value="100000">100,000</option><option value="250000" selected>250,000</option><option value="1000000">1,000,000</option><option value="2000000">2,000,000</option></select></label><label>Workers<select name="workers"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>12</option></select></label><label>Filter days<select name="days"><option value="365">365</option><option value="730" selected>730</option><option value="1095">1095</option></select></label><label>Region<select name="region"><option value="-1">All</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label>Group by<select name="grouping"><option value="region">Region → category</option><option value="category">Category → region</option></select></label><label>Rounds<select name="rounds"><option>1</option><option selected>8</option><option>16</option><option>32</option></select></label><label>Trials<select name="repeats"><option>1</option><option selected>3</option></select></label></div><p id="setup-note">Replay locks the original recorded workload.</p><button class="action" id="apply-setup" type="submit">Load replay</button></form></dialog>
 </main></div>
-<script src="theatre.js?v=4"></script></body></html>
+<script src="theatre.js?v=5"></script></body></html>

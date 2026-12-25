@@ -9,6 +9,7 @@ const modeInfo={
  'ft-off':{title:'Free-threaded Python',caption:'Shared row objects · gate open',explanation:'Threads may execute Python simultaneously. Dynamic objects, memory management and interpreter costs remain.'}
 };
 const queryKeys=['rows','workers','days','region','grouping','rounds','repeats'];
+let splitMode='py-seq';
 let scene=0,arch='py-thread',light=false,live=false,busy=false,available={},sample=null,source='replay',query=null,results=new Map(),baseline=null,baselineRef=null,progressTimer=null,raceFrame=null,sceneStart=performance.now(),archChange=performance.now(),gateOpen=0,processMix=0,previousMode='py-thread';
 const numeric=(e)=>e?e.total*1000:null;
 const nf=v=>v==null?'—':v>=1000?(v/1000).toFixed(2)+' s':v.toFixed(v<10?2:1);
@@ -25,7 +26,7 @@ function getQuery(){const obj={};for(const k of queryKeys){const val=$('setup-fo
 function setQuery(d){for(const k of queryKeys){const f=$('setup-form').elements[k];f.value=String(d[k]);}}
 function updateSetup(){const replay=$('source-select').value==='replay';for(const k of queryKeys)$('setup-form').elements[k].disabled=replay;$('apply-setup').textContent=replay?'Load replay':'Run baseline now';$('setup-note').textContent=replay?'Replay uses the original recorded CI workload; results are not recomputed.':live?'Starts Python and Rust sequentially. '+(!available['ft-off']?'Free-threaded Python is not detected; install it and restart serve.py with --free-python.':'Free-threaded Python is ready for the later comparison.'):'Start serve.py to enable live benchmarks.';}
 function loadSample(d){if(!validReport(d))throw Error('Invalid sample report');sample=d;query={...d.query};results=new Map(d.engines.map(e=>[e.id,e]));baseline={py:get('py-seq'),rs:get('rust-seq')};baselineRef=baseline.py||baseline.rs;setQuery(query);}
-function setSource(next){source=next;if(next==='replay'){if(!sample)throw Error('Recorded benchmark unavailable');loadSample(sample);}else{if(!live)throw Error('Start the local runner first');query=getQuery();results.clear();baseline=null;baselineRef=null;}
+function setSource(next){source=next;splitMode='py-seq';if(next==='replay'){if(!sample)throw Error('Recorded benchmark unavailable');loadSample(sample);}else{if(!live)throw Error('Start the local runner first');query=getQuery();results.clear();baseline=null;baselineRef=null;}
  $('source-label').textContent=source==='live'?'Local benchmark':'Recorded benchmark replay';
  $('race').textContent=source==='live'?'▶ Run Python and Rust':'▶ Replay race';
  $('arch-replay').textContent=source==='live'?'▶ Rerun architecture':'▶ Replay this mode';
@@ -35,7 +36,7 @@ function setSource(next){source=next;if(next==='replay'){if(!sample)throw Error(
 }
 function show(n){scene=Math.max(0,Math.min(3,n));sceneStart=performance.now();qa('.scene').forEach((x,i)=>{const active=i===scene;x.classList.toggle('active',active);x.setAttribute('aria-hidden',String(!active));x.inert=!active;});qa('[data-scene]').forEach((x,i)=>{x.classList.toggle('active',i===scene);x.setAttribute('aria-current',i===scene?'step':'false');});$('prev').disabled=scene===0;$('next').disabled=scene===3;renderValues();}
 qa('[data-scene]').forEach(x=>x.onclick=()=>show(Number(x.dataset.scene)));$('prev').onclick=()=>show(scene-1);$('next').onclick=()=>show(scene+1);$('open-pipeline').onclick=()=>show(1);
-addEventListener('keydown',e=>{if($('setup-dialog').open||['SELECT','INPUT','TEXTAREA'].includes(e.target?.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();show(scene+1);}if(e.key==='ArrowLeft'){e.preventDefault();show(scene-1);}});
+addEventListener('keydown',e=>{if($('setup-dialog').open||$('modes-dialog').open||$('phase-dialog').open||['SELECT','INPUT','TEXTAREA'].includes(e.target?.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();show(scene+1);}if(e.key==='ArrowLeft'){e.preventDefault();show(scene-1);}});
 $('theme').onclick=()=>{light=!light;document.body.classList.toggle('light',light);$('theme').textContent=light?'☾ Dark':'☀ Light';readPalette();};
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen').textContent='Use browser fullscreen';}};
 $('setup').onclick=()=>{if(!busy){$('source-select').value=source;if(query)setQuery(query);updateSetup();$('setup-dialog').showModal();}};
@@ -46,7 +47,7 @@ function setRaceFinal(){const a=numeric(baseline?.py),b=numeric(baseline?.rs),ma
  for(const [key,v] of [['py',a],['rs',b]]){setNumeric(key+'-num',v);$(key+'-fill').style.transition='none';$(key+'-fill').style.width=(100*(v||0)/max)+'%';$(key+'-finish').textContent=v==null?'—':'DONE';}
  $('race-gap').textContent=a!=null&&b>0?(a/b).toFixed(a/b>=10?0:1)+'×':'—';
 }
-function paintValues(){const py=baseline?.py,rs=baseline?.rs;$('pipeline-py').textContent=ms(numeric(py));$('pipeline-rs').textContent=ms(numeric(rs));q('.summary-context strong').textContent=py&&rs&&engineMatch(py,rs)?'Identical aggregate results':py||rs?'Partial measurement':'Run the baseline to compare';
+function paintValues(){paintSplit();
  const e=get(arch),mode=modeInfo[arch];$('arch-title').textContent=mode.title;setNumeric('arch-time',numeric(e));$('arch-explanation').textContent=mode.explanation;$('arch-status').textContent=e?(source==='live'?'Measured on this machine':'Recorded CI measurement'):(source==='live'&&!available[arch]?'Runtime unavailable. Check setup.':'Not measured yet');
  const on=get('ft-on'),off=get('ft-off'),lastRust=get('rust-thread');setNumeric('gil-on',numeric(on));setNumeric('gil-off',numeric(off));setNumeric('final-rust',numeric(lastRust));let d=on&&off&&on.total>0?(1-off.total/on.total)*100:null;
  $('final-title').replaceChildren(document.createTextNode(d==null?'Did removing the GIL ':d>=0?'Removing the GIL ':'Removing the GIL '),Object.assign(document.createElement('span'),{className:'accent',textContent:d==null?'help?':d>=0?'helped.':'did not help.'}),document.createElement('br'),document.createTextNode('Did it close the gap?'));
@@ -60,7 +61,7 @@ function paintValues(){const py=baseline?.py,rs=baseline?.rs;$('pipeline-py').te
  $('arch-caption').textContent='Conceptual '+Math.min(w,4)+' visible lane'+(w===1?'':'s')+(w>4?' (of '+w+' workers)':'')+' · not live core telemetry.';q('#s3 .sub').textContent='Same free-threaded CPython build · '+w+' selected worker'+(w===1?'':'s');}
 function renderValues(){if(!raceFrame)setRaceFinal();paintValues();}
 qa('[data-arch]').forEach(b=>b.onclick=()=>{if(busy)return;previousMode=arch;arch=b.dataset.arch;archChange=performance.now();qa('[data-arch]').forEach(x=>x.classList.toggle('active',x===b));paintValues();});
-function toggleBusy(flag){busy=flag;$('stage').classList.toggle('live-busy',flag);$('setup').disabled=flag;$('race').disabled=flag;$('arch-replay').disabled=flag;$('run-comparison').disabled=flag;qa('[data-arch]').forEach(b=>b.disabled=flag);}
+function toggleBusy(flag){busy=flag;$('stage').classList.toggle('live-busy',flag);$('setup').disabled=flag;$('race').disabled=flag;$('arch-replay').disabled=flag;$('run-comparison').disabled=flag;$('run-split').disabled=flag;$('run-all').disabled=flag;qa('[data-arch],[data-split]').forEach(b=>b.disabled=flag);}
 async function execute(ids){
  if(!live||!query)throw Error('Local runner not available.');
  const runnable=ids.filter(id=>available[id]);if(!runnable.length)throw Error('None of the chosen runtimes is installed.');
@@ -79,6 +80,76 @@ async function runBaseline(){await execute(['py-seq','rust-seq']);baseline={py:g
  $('race').onclick=async()=>{if(busy)return;try{if(source==='live')await runBaseline();else replayRace();}catch(e){notify(e.message,true);}};
  $('run-comparison').onclick=async()=>{if(busy||source!=='live')return;try{await execute(['ft-on','ft-off','rust-thread']);paintValues();}catch(e){notify(e.message,true);}};
 $('arch-replay').onclick=async()=>{if(busy)return;try{if(source==='live'){if(!baseline)throw Error('Run the sequential baseline first.');const selected=arch;const ids=[selected,'rust-thread'];if(selected==='ft-off')ids.push('ft-on');await execute(ids);paintValues();}else{archChange=performance.now();paintValues();}}catch(e){notify(e.message,true);}};
+/* Focused wall-time inspector, using the same validated representative trial. */
+const splitModes={
+ 'py-seq':'Python · Sequential','py-thread':'Python · GIL threads','py-process':'Python · Processes',
+ 'ft-on':'Python FT · GIL on','ft-off':'Python FT · GIL off','rust-seq':'Rust · Sequential','rust-thread':'Rust · Threads'
+};
+const phaseDefs=[
+ ['read','Read','#87999f','Read the exact same binary input file.'],
+ ['convert','Decode','#b5a1c8','Decode binary fields and materialise Python tuples and ints or Rust inline typed rows.'],
+ ['prepare','Prepare','#c5aa76','Partition input and prepare worker/executor structures.'],
+ ['execute','Execute','#8fb4bc','Dispatch work, filter, calculate, group, aggregate and receive partial results. Process IPC is included.'],
+ ['shutdown','Shutdown','#c6947e','Wait for and release worker pools.'],
+ ['merge','Merge','#93b19b','Combine the partial group counts and sums.'],
+ ['cleanup','Cleanup','#7a8b9c','Release materialised rows and input buffers. Includes relevant object destruction.'],
+ ['other','Other','#a0a6a1','Residual wall time: total minus the measured phases.']
+];
+const pairedRust=()=>splitMode==='py-seq'?'rust-seq':'rust-thread';
+function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function phaseValue(e,id){if(!e)return null;if(id==='other')return Math.max(0,e.total-phaseDefs.slice(0,-1).reduce((a,[k])=>a+(e.phases[k]||0),0));return e.phases[id]??null;}
+function compactMs(s){if(s==null)return '—';const v=s*1000;return v===0?'0':v<.01?'<0.01':v<10?v.toFixed(2):v<1000?v.toFixed(1):v.toLocaleString('en-US',{maximumFractionDigits:0});}
+function modeStatus(id){return get(id)?'Measured':source==='live'&&!available[id]?'Unavailable':'Not measured';}
+function phaseKey(def){const el=make('i','phase-key');el.style.setProperty('--phase',def[2]);return el;}
+function setupPhaseUI(){
+ const head=$('phase-head');for(const def of phaseDefs){const th=make('th');th.append(phaseKey(def),document.createTextNode(def[1]));th.title=def[3];head.append(th);}head.append(make('th','','Total'));
+ for(const def of phaseDefs){const item=make('span');item.append(phaseKey(def),document.createTextNode(def[1]));$('mode-legend').append(item);const article=make('article');const label=make('strong');label.append(phaseKey(def),document.createTextNode(def[1]));article.append(label,make('p','',def[3]));$('phase-guide-grid').append(article);}
+}
+setupPhaseUI();
+function selectSplit(id){splitMode=id;paintSplit();}
+function paintSplit(){
+ const py=get(splitMode),rsId=pairedRust(),rs=get(rsId),worker=query?.workers||4;
+ qa('[data-split]').forEach(b=>{const active=b.dataset.split===splitMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ $('run-split').hidden=source!=='live';$('run-all').hidden=source!=='live';
+ $('split-context-label').textContent=splitModes[splitMode]+'  /  '+splitModes[rsId]+' · '+(splitMode==='py-seq'?'1 worker each':worker+' workers each');
+ $('split-validation').textContent=py&&rs&&engineMatch(py,rs)?'Identical aggregate results':py||rs?'Partial measurement':'Not measured';
+ const rows=[['Python',splitMode,py,'py'],['Rust',rsId,rs,'rs']].map(([label,id,e,cls])=>{
+  const tr=make('tr'),name=make('td',cls,label);name.append(make('small','',e?(e.workers+' worker'+(e.workers===1?'':'s')):modeStatus(id)));tr.append(name);
+  for(const def of phaseDefs){const td=make('td','',compactMs(phaseValue(e,def[0])));td.title=def[3];tr.append(td);}
+  tr.append(make('td',cls,compactMs(e?.total)));return tr;
+ });$('phase-body').replaceChildren(...rows);
+ const seq=get('py-seq');let delta=py&&seq&&seq.total>0?(1-py.total/seq.total)*100:null;
+ $('split-delta').textContent=splitMode==='py-seq'?(py?'Baseline':'Not measured'):delta==null?'Not measured':Math.abs(delta).toFixed(1)+'% '+(delta>=0?'less time':'more time');
+ const cpu=py&&Array.isArray(py.worker_cpu)&&py.phases.execute>0?py.worker_cpu.reduce((a,b)=>a+b,0)/py.phases.execute:null;
+ $('split-cpu').textContent=cpu==null?'—':cpu.toFixed(2)+'× avg. cores';
+ $('split-gc').textContent=py?.parent_gc_seconds==null?'—':compactMs(py.parent_gc_seconds)+' ms · '+py.parent_gc_events+' event'+(py.parent_gc_events===1?'':'s');
+ const missing=[splitMode,rsId].filter(id=>source==='live'&&!available[id]);
+ $('split-status').textContent=missing.length?missing.map(id=>splitModes[id]).join(' and ')+' unavailable. Check runtime setup.':!py||!rs?'Run pair to measure the selected architecture. No replay numbers are substituted.':'GC overlaps measured phases. Execute includes dispatch, computation and result transfer.';
+ paintModes();
+}
+function paintModes(){
+ const max=Math.max(...Object.keys(splitModes).map(id=>get(id)?.total||0),.000001),seq=get('py-seq');
+ const rows=Object.entries(splitModes).map(([id,label])=>{
+  const e=get(id),row=make('div','mode-row'),isPy=!id.startsWith('rust-'),name=make(isPy?'button':'span','mode-name '+(isPy?'py':'rs'),label);
+  if(isPy)name.onclick=()=>{$('modes-dialog').close();selectSplit(id);};
+  const track=make('div','mode-track'+(e?'':' empty'));
+  if(e){for(const def of phaseDefs){const v=phaseValue(e,def[0]);if(!v)continue;const segment=make('span');segment.style.width=(100*v/max)+'%';segment.style.setProperty('--phase',def[2]);segment.title=def[1]+': '+compactMs(v)+' ms';track.append(segment);}track.setAttribute('aria-label',label+' phase breakdown: '+phaseDefs.map(def=>def[1]+' '+compactMs(phaseValue(e,def[0]))+' ms').join(', '));}
+  else track.textContent=modeStatus(id);
+  const total=make('div','mode-total',e?compactMs(e.total)+' ms':'—');let d=e&&seq&&seq.total>0?(1-e.total/seq.total)*100:null;
+  const delta=make('span','mode-delta',id==='py-seq'?(e?'Baseline':'—'):d==null?'—':Math.abs(d).toFixed(1)+'% '+(d>=0?'less':'more')+' time');
+  row.append(name,track,total,delta);return row;
+ });$('mode-bars').replaceChildren(...rows);
+ const n=Object.keys(splitModes).filter(id=>get(id)).length;
+ $('modes-status').textContent=n+' / 7 modes measured · % relative to Python sequential. Select a Python variation for exact stage timings.';
+}
+qa('[data-split]').forEach(b=>b.onclick=()=>{if(!busy)selectSplit(b.dataset.split);});
+$('arch-split').onclick=()=>{selectSplit(arch);show(1);};
+$('all-modes').onclick=()=>{paintModes();$('modes-dialog').showModal();};
+$('close-modes').onclick=()=>$('modes-dialog').close();
+$('phase-info').onclick=()=>$('phase-dialog').showModal();
+$('close-phase').onclick=()=>$('phase-dialog').close();
+$('run-split').onclick=async()=>{if(busy||source!=='live')return;try{const id=splitMode;await execute([id,pairedRust()]);if(id==='py-seq')baseline={py:get('py-seq'),rs:get('rust-seq')};renderValues();}catch(e){notify(e.message,true);}};
+$('run-all').onclick=async()=>{if(busy||source!=='live')return;$('modes-dialog').close();try{await execute(Object.keys(splitModes));baseline={py:get('py-seq'),rs:get('rust-seq')};renderValues();if(scene===1)$('modes-dialog').showModal();}catch(e){notify(e.message,true);}};
 /* Conceptual animation renderer. The timing labels are instrumented results; animation is deliberately schematic. */
 const colors={};function readPalette(){const css=getComputedStyle(document.body);for(const [k,v] of Object.entries({ink:'--ink',muted:'--muted',blue:'--blue',orange:'--orange',purple:'--purple',mint:'--mint',line:'--line',panel:'--panel',bg:'--bg'}))colors[k]=css.getPropertyValue(v).trim();}
 readPalette();
@@ -95,15 +166,15 @@ function drawRowPacket(x,cx,cy,color,form){
  else for(let j=0;j<4;j++)rect(x,cx-w/2+4+j*(w-6)/4,cy-4,4,8,1.4,color,null);
 }
 function pipelineRow(x,y,id,color,t){
- const e=baseline?.[id],decode=e?.phases.convert,execute=e?.phases.execute,rs=id==='rs';
- const xs=[274,554,940,1305],cy=y+101;
- txt(x,id==='py'?'Python':'Rust',26,y+25,31,color,700);
- txt(x,'Raw records',xs[0],y+26,24,colors.muted,700,'center');
- txt(x,rs?'Decode typed rows':'Decode / objects',xs[1],y+26,25,colors.ink,700,'center');
- txt(x,'Compute / dispatch',xs[2],y+26,25,colors.ink,700,'center');
- txt(x,'64 groups',xs[3],y+26,24,colors.muted,700,'center');
+ const e=get(id==='rs'?pairedRust():splitMode),decode=e?.phases.convert,execute=e?.phases.execute,rs=id==='rs';
+ const xs=[274,554,940,1305],cy=y+66;
+ txt(x,id==='py'?'Python':'Rust',26,y+19,28,color,700);
+ txt(x,'Raw records',xs[0],y+19,24,colors.muted,700,'center');
+ txt(x,rs?'Decode typed rows':'Decode / objects',xs[1],y+19,25,colors.ink,700,'center');
+ txt(x,'Compute / dispatch',xs[2],y+19,25,colors.ink,700,'center');
+ txt(x,'64 groups',xs[3],y+19,24,colors.muted,700,'center');
  line(x,160,cy,1365,cy,colors.line,2);
- for(const [cx,w] of [[xs[0],145],[xs[1],245],[xs[2],250],[xs[3],172]])rect(x,cx-w/2,cy-37,w,74,13,colors.bg,colors.line);
+ for(const [cx,w] of [[xs[0],145],[xs[1],245],[xs[2],250],[xs[3],172]])rect(x,cx-w/2,cy-27,w,54,13,colors.bg,colors.line);
  // Raw bytes, object metadata or typed representation, execution waves and group totals are clearly distinct.
  for(let j=0;j<6;j++){const bx=xs[0]-52+j*18;rect(x,bx,cy-17,13,11,2,colors.line,null);rect(x,bx,cy+2,13,11,2,color,null);}
  for(let j=0;j<3;j++)drawRowPacket(x,xs[1]-70+j*70,cy,rs?color:colors.purple,rs?'packed':'object');
@@ -116,10 +187,10 @@ function pipelineRow(x,y,id,color,t){
   if(inBox)continue;
   drawRowPacket(x,px,cy,px>xs[1]&&!rs?colors.purple:color,px<xs[1]?'raw':rs?'packed':'object');
  }
- txt(x,decode==null?'Not measured':ms(decode*1000),xs[1],y+158,32,rs?color:colors.purple,700,'center');
- txt(x,execute==null?'Not measured':ms(execute*1000),xs[2],y+158,32,color,700,'center');
+ txt(x,decode==null?'Not measured':ms(decode*1000),xs[1],y+112,28,rs?color:colors.purple,700,'center');
+ txt(x,execute==null?'Not measured':ms(execute*1000),xs[2],y+112,28,color,700,'center');
 }
-function drawPipeline(t){const {x,w,h}=contexts.pipeline;x.clearRect(0,0,w,h);pipelineRow(x,7,'py',colors.blue,t);line(x,24,190,w-24,190,colors.line,1);pipelineRow(x,200,'rs',colors.orange,t);}
+function drawPipeline(t){const {x,w,h}=contexts.pipeline;x.clearRect(0,0,w,h);pipelineRow(x,1,'py',colors.blue,t);line(x,24,134,w-24,134,colors.line,1);pipelineRow(x,135,'rs',colors.orange,t);}
 function architectureFrame(t,dt){
  const {x,w,h}=contexts['architecture-canvas'];x.clearRect(0,0,w,h);
  const n=Math.min(4,query?.workers||4);const ys=Array.from({length:n},(_,i)=>79+i*(249/Math.max(1,n-1)));
