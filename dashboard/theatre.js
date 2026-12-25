@@ -9,7 +9,7 @@ const modeInfo={
  'ft-off':{title:'Free-threaded Python',caption:'Shared row objects · gate open',explanation:'Threads may execute Python simultaneously. Dynamic objects, memory management and interpreter costs remain.'}
 };
 const queryKeys=['rows','workers','days','region','grouping','rounds','repeats'];
-let splitMode='py-seq',selectedPhase={split:'execute',comparison:'execute'},activeRuns=[];
+let splitMode='py-seq',activeRuns=[];
 let scene=0,arch='py-thread',light=false,live=false,busy=false,available={},sample=null,source='replay',query=null,results=new Map(),baseline=null,baselineRef=null,progressTimer=null,raceFrame=null,sceneStart=performance.now(),archChange=performance.now(),gateOpen=0,processMix=0,previousMode='py-thread';
 const numeric=(e)=>e?e.total*1000:null;
 const nf=v=>v==null?'—':v>=1000?(v/1000).toFixed(2)+' s':v.toFixed(v<10?2:1);
@@ -101,7 +101,7 @@ function compactMs(s){if(s==null)return '—';const v=s*1000;return v===0?'0':v<
 function modeStatus(id){return activeRuns.includes(id)?'Measuring…':get(id)?'Measured':source==='live'&&!available[id]?'Runtime unavailable':'Not measured';}
 function phaseKey(def){const el=make('i','phase-key');el.style.setProperty('--phase',def[2]);return el;}
 function setupPhaseUI(){
- for(const def of phaseDefs){const item=make('span');item.append(phaseKey(def),document.createTextNode(def[1]));$('mode-legend').append(item);const article=make('article');const label=make('strong');label.append(phaseKey(def),document.createTextNode(def[1]));article.append(label,make('p','',def[3]));$('phase-guide-grid').append(article);}
+ for(const def of phaseDefs){const article=make('article');const label=make('strong');label.append(phaseKey(def),document.createTextNode(def[1]));article.append(label,make('p','',def[3]));$('phase-guide-grid').append(article);}
 }
 setupPhaseUI();
 function selectSplit(id){splitMode=id;paintSplit();runSplit(true);}
@@ -111,7 +111,7 @@ function paintSplit(){
  $('run-split').hidden=source!=='live';$('run-all').hidden=source!=='live';
  $('split-context-label').textContent=splitModes[splitMode]+'  /  '+splitModes[rsId]+' · '+(splitMode==='py-seq'?'1 worker each':worker+' workers each');
  $('split-validation').textContent=py&&rs&&engineMatch(py,rs)?'Identical aggregate results':py||rs?'Partial measurement':'Not measured';
- paintPhaseChart('split-chart','split',[[splitMode,'Python','py'],[rsId,'Rust','rs']]);
+ updateFlowAccessibility('pipeline','pipeline-other',[[splitMode,'Python'],[rsId,'Rust']]);
  const seq=get('py-seq');let delta=py&&seq&&seq.total>0?(1-py.total/seq.total)*100:null;
  $('split-delta').textContent=splitMode==='py-seq'?(py?'Baseline':'Not measured'):delta==null?'Not measured':Math.abs(delta).toFixed(1)+'% '+(delta>=0?'less time':'more time');
  const cpu=py&&Array.isArray(py.worker_cpu)&&py.phases.execute>0?py.worker_cpu.reduce((a,b)=>a+b,0)/py.phases.execute:null;
@@ -121,50 +121,25 @@ function paintSplit(){
  $('split-status').textContent=missing.length?missing.map(id=>splitModes[id]).join(' and ')+' unavailable. Check runtime setup.':!py||!rs?(busy?'Measuring the selected architecture…':'Run pair to measure the selected architecture. No replay numbers are substituted.'):'GC overlaps measured phases. Execute includes dispatch, computation and result transfer.';
  paintModes();
 }
-function paintPhaseChart(containerId,chartKey,items){
- const target=$(containerId),phase=selectedPhase[chartKey],def=phaseDefs.find(p=>p[0]===phase);
- const entries=items.map(([id,label,cls])=>({id,label,cls,e:get(id)}));
- const max=Math.max(...entries.map(v=>v.e?.total||0),.000001);
- const legend=make('div','phase-legend-buttons');
- for(const p of phaseDefs){
-  const b=make('button',p[0]===phase?'active':'');b.type='button';b.dataset.phase=p[0];b.setAttribute('aria-pressed',String(p[0]===phase));b.append(phaseKey(p),document.createTextNode(p[1]));b.title=p[3];
-  b.onclick=()=>{selectedPhase[chartKey]=p[0];paintPhaseChart(containerId,chartKey,items);target.querySelector('[data-phase="'+p[0]+'"]').focus();};legend.append(b);
- }
- legend.append(make('span','timeline-caption','Same time scale · ms'));
- const rows=entries.map(({id,label,cls,e})=>{
-  const row=make('div','phase-timeline');row.dataset.mode=id;
-  const name=make('div','timeline-name '+cls,label);
-  const track=make('div','timeline-track'+(e?'':' empty'));track.setAttribute('role','img');
-  if(e){
-   for(const p of phaseDefs){const value=phaseValue(e,p[0]);if(!value)continue;const segment=make('span','timeline-segment');segment.dataset.stage=p[0];segment.style.setProperty('--phase',p[2]);segment.style.setProperty('--width',(100*value/max)+'%');segment.title=p[1]+': '+compactMs(value)+' ms';track.append(segment);}
-   track.setAttribute('aria-label',label+': '+phaseDefs.map(p=>p[1]+' '+compactMs(phaseValue(e,p[0]))+' ms').join(', '));
-  }else{track.textContent=modeStatus(id);track.setAttribute('aria-label',label+': '+modeStatus(id));}
-  const total=make('div','timeline-total',compactMs(e?.total));if(e)total.append(make('small','','ms'));row.append(name,track,total);return row;
- });
- const phaseMax=Math.max(...entries.map(v=>phaseValue(v.e,phase)||0),.000001);
- const zoom=make('div','stage-zoom'),heading=make('div','zoom-heading');
- heading.append(make('span','','Selected phase · zoom'),make('strong','',def[1]));
- const values=make('div','zoom-values');values.style.setProperty('--count',entries.length);
- for(const {label,e} of entries){const v=phaseValue(e,phase),col=make('div','zoom-value'),line=make('div','zoom-label'),bar=make('div','zoom-track'),fill=make('span');
-  line.append(make('span','',label),make('strong','',v==null?'—':compactMs(v)+' ms'));
-  fill.style.setProperty('--phase',def[2]);fill.style.setProperty('--width',(100*(v||0)/phaseMax)+'%');bar.append(fill);col.append(line,bar);values.append(col);}
- zoom.append(heading,values);target.replaceChildren(legend,...rows,zoom);
+function updateFlowAccessibility(canvasId,otherId,items){
+ const canvas=$(canvasId);
+ const state=items.map(([id,label])=>{const e=get(id);return {id,label,status:modeStatus(id),total:e?compactMs(e.total)+' ms':null,phases:Object.fromEntries(phaseDefs.map(def=>[def[0],e?compactMs(phaseValue(e,def[0]))+' ms':null]))};});
+ canvas.dataset.flows=JSON.stringify(state);
+ canvas.setAttribute('aria-label',state.map(row=>row.label+' '+row.status+(row.total?', total '+row.total+', '+phaseDefs.map(def=>def[1]+' '+row.phases[def[0]]).join(', '):'')).join('. '));
+ $(otherId).textContent='Other residual · '+state.map(row=>row.label+' '+(row.phases.other??'—')).join(' / ');
 }
-function paintComparisonChart(){const w=query?.workers||4;paintPhaseChart('comparison-chart','comparison',[['ft-on','GIL enabled','py'],['ft-off','GIL disabled','accent'],['rust-thread','Rust · '+w+' workers','rs']]);}
+function paintComparisonChart(){updateFlowAccessibility('comparison-pipeline','comparison-other',[['ft-on','GIL on'],['ft-off','GIL off'],['rust-thread','Rust']]);}
 function paintModes(){
- const max=Math.max(...Object.keys(splitModes).map(id=>get(id)?.total||0),.000001),seq=get('py-seq');
  const rows=Object.entries(splitModes).map(([id,label])=>{
   const e=get(id),row=make('div','mode-row'),isPy=!id.startsWith('rust-'),name=make(isPy?'button':'span','mode-name '+(isPy?'py':'rs'),label);
   if(isPy)name.onclick=()=>{$('modes-dialog').close();selectSplit(id);};
-  const track=make('div','mode-track'+(e?'':' empty'));
-  if(e){for(const def of phaseDefs){const v=phaseValue(e,def[0]);if(!v)continue;const segment=make('span');segment.style.width=(100*v/max)+'%';segment.style.setProperty('--phase',def[2]);segment.title=def[1]+': '+compactMs(v)+' ms';track.append(segment);}track.setAttribute('aria-label',label+' phase breakdown: '+phaseDefs.map(def=>def[1]+' '+compactMs(phaseValue(e,def[0]))+' ms').join(', '));}
-  else track.textContent=modeStatus(id);
-  const total=make('div','mode-total',e?compactMs(e.total)+' ms':'—');let d=e&&seq&&seq.total>0?(1-e.total/seq.total)*100:null;
-  const delta=make('span','mode-delta',id==='py-seq'?(e?'Baseline':'—'):d==null?'—':Math.abs(d).toFixed(1)+'% '+(d>=0?'less':'more')+' time');
-  row.append(name,track,total,delta);return row;
+  const flow=make('div','mode-flow');
+  for(const def of phaseDefs.slice(0,-1)){const node=make('div','mini-stage'),icon=make('i');icon.style.setProperty('--phase',def[2]);node.append(icon,make('span','',def[1]),make('strong','',compactMs(phaseValue(e,def[0]))));node.title=def[3]+(e?' · '+compactMs(phaseValue(e,def[0]))+' ms':' · '+modeStatus(id));flow.append(node);}
+  const total=make('div','mode-total',e?compactMs(e.total)+' ms':modeStatus(id));if(e)total.title='Total includes '+compactMs(phaseValue(e,'other'))+' ms residual';
+  row.append(name,flow,total);return row;
  });$('mode-bars').replaceChildren(...rows);
  const n=Object.keys(splitModes).filter(id=>get(id)).length;
- $('modes-status').textContent=n+' / 7 modes measured · % relative to Python sequential. Select a Python variation for exact stage timings.';
+ $('modes-status').textContent=n+' / 7 modes measured · Select a Python variation for its animated execution pipeline.';
 }
 qa('[data-split]').forEach(b=>b.onclick=()=>{if(!busy)selectSplit(b.dataset.split);});
 $('arch-split').onclick=()=>{selectSplit(arch);show(1);};
@@ -180,7 +155,7 @@ $('run-all').onclick=async()=>{if(busy||source!=='live')return;$('modes-dialog')
 const colors={};function readPalette(){const css=getComputedStyle(document.body);for(const [k,v] of Object.entries({ink:'--ink',muted:'--muted',blue:'--blue',orange:'--orange',purple:'--purple',mint:'--mint',line:'--line',panel:'--panel',bg:'--bg'}))colors[k]=css.getPropertyValue(v).trim();}
 readPalette();
 const contexts={};
-for(const id of ['pipeline','architecture-canvas']){const c=$(id),w=Number(c.getAttribute('width')),h=Number(c.getAttribute('height'));c.width=w*2;c.height=h*2;const x=c.getContext('2d');x.scale(2,2);contexts[id]={x,w,h};}
+for(const id of ['pipeline','comparison-pipeline','architecture-canvas']){const c=$(id),w=Number(c.getAttribute('width')),h=Number(c.getAttribute('height'));c.width=w*2;c.height=h*2;const x=c.getContext('2d');x.scale(2,2);contexts[id]={x,w,h};}
 function rect(x,a,b,w,h,r,fill,stroke){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.lineWidth=1.4;x.stroke();}}
 function txt(x,t,a,b,size=25,color=colors.ink,weight=700,align='left'){x.font=weight+' '+size+'px Manrope, sans-serif';x.textAlign=align;x.textBaseline='middle';x.fillStyle=color;x.fillText(t,a,b);}
 function line(x,a,b,c,d,color=colors.line,width=1.6){x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.strokeStyle=color;x.lineWidth=width;x.stroke();}
@@ -191,32 +166,83 @@ function drawRowPacket(x,cx,cy,color,form){
  rect(x,cx-w/2,cy-h/2,w,h,5,colors.panel,color);if(form==='object'){rect(x,cx-w/2+3,cy-h/2+3,8,h-6,2,color,null);line(x,cx-4,cy-4,cx+w/2-6,cy-4,color,1.4);line(x,cx-4,cy+4,cx+w/2-9,cy+4,color,1.4);}
  else for(let j=0;j<4;j++)rect(x,cx-w/2+4+j*(w-6)/4,cy-4,4,8,1.4,color,null);
 }
-function pipelineRow(x,y,id,color,t){
- const e=get(id==='rs'?pairedRust():splitMode),decode=e?.phases.convert,execute=e?.phases.execute,rs=id==='rs';
- const xs=[274,554,940,1305],cy=y+66;
- txt(x,id==='py'?'Python':'Rust',26,y+19,28,color,700);
- txt(x,'Raw records',xs[0],y+19,24,colors.muted,700,'center');
- txt(x,rs?'Decode typed rows':'Decode / objects',xs[1],y+19,25,colors.ink,700,'center');
- txt(x,'Compute / dispatch',xs[2],y+19,25,colors.ink,700,'center');
- txt(x,'64 groups',xs[3],y+19,24,colors.muted,700,'center');
- line(x,160,cy,1365,cy,colors.line,2);
- for(const [cx,w] of [[xs[0],145],[xs[1],245],[xs[2],250],[xs[3],172]])rect(x,cx-w/2,cy-27,w,54,13,colors.bg,colors.line);
- // Raw bytes, object metadata or typed representation, execution waves and group totals are clearly distinct.
- for(let j=0;j<6;j++){const bx=xs[0]-52+j*18;rect(x,bx,cy-17,13,11,2,colors.line,null);rect(x,bx,cy+2,13,11,2,color,null);}
- for(let j=0;j<3;j++)drawRowPacket(x,xs[1]-70+j*70,cy,rs?color:colors.purple,rs?'packed':'object');
- for(let j=0;j<4;j++){const px=xs[2]-82+j*55;rect(x,px,cy-15,32,30,5,colors.panel,colors.line);line(x,px+7,cy,px+25,cy,color,2);if(!reduced()){const wave=(Math.sin(t*2.2-j*.8)+1)/2;alpha(x,.15+.55*wave,()=>rect(x,px+3,cy-12,26,24,4,color,null));}}
- for(let j=0;j<5;j++){const ht=[13,24,17,29,21][j];rect(x,xs[3]-54+j*24,cy+18-ht,17,ht,3,colors.mint,null);}
- // A travelling packet visibly changes from raw bytes to object/packed data after the decode stage.
- const phase=reduced()?.45:((t/(rs?2.7:5.2))%1);
- for(let i=0;i<5;i++){let u=(phase+i*.19)%1;let px=170+u*1200;
-  const inBox=(Math.abs(px-xs[0])<78||Math.abs(px-xs[1])<128||Math.abs(px-xs[2])<130||Math.abs(px-xs[3])<91);
-  if(inBox)continue;
-  drawRowPacket(x,px,cy,px>xs[1]&&!rs?colors.purple:color,px<xs[1]?'raw':rs?'packed':'object');
- }
- txt(x,decode==null?'Not measured':ms(decode*1000),xs[1],y+112,28,rs?color:colors.purple,700,'center');
- txt(x,execute==null?'Not measured':ms(execute*1000),xs[2],y+112,28,color,700,'center');
+/* Draw the real stage sequence as distinct runtime glyphs, not a duration bar.
+   Animation is schematic; the attached durations are measured wall times. */
+function flowModel(id){
+ const rs=id.startsWith('rust-'),one=id==='py-seq'||id==='rust-seq',gated=id==='py-thread'||id==='ft-on',process=id==='py-process';
+ const workers=one?1:Math.max(1,query?.workers||4),n=Math.min(4,workers),color=rs?colors.orange:colors.blue;
+ return {rs,one,gated,process,workers,n,color,packet:rs?'packed':'object',packetColor:rs?colors.orange:colors.purple};
 }
-function drawPipeline(t){const {x,w,h}=contexts.pipeline;x.clearRect(0,0,w,h);pipelineRow(x,1,'py',colors.blue,t);line(x,24,134,w-24,134,colors.line,1);pipelineRow(x,135,'rs',colors.orange,t);}
+function workerChip(x,cx,cy,fill,active,t,j){
+ rect(x,cx-13,cy-12,26,24,5,colors.panel,active?fill:colors.line);
+ for(let k=0;k<3;k++){const shimmer=reduced()?1:.55+.45*Math.sin(t*3+j*.65+k*.9);alpha(x,active?shimmer:.25,()=>rect(x,cx-8+k*6,cy-5,4,10,1.5,fill,null));}
+}
+function flowGlyph(x,key,cx,cy,m,t){
+ const {rs,one,gated,process,n,color,packetColor,packet}=m;
+ if(key==='read'){
+  for(let r=0;r<2;r++)for(let j=0;j<6;j++)alpha(x,r?.78:.45,()=>rect(x,cx-44+j*15,cy-13+r*15,11,11,2,color,null));
+ }else if(key==='convert'){
+  for(let j=0;j<3;j++){const glow=reduced()?1:.72+.28*Math.sin(t*2.3-j*.8);alpha(x,glow,()=>drawRowPacket(x,cx-44+j*44,cy,packetColor,packet));}
+ }else if(key==='prepare'){
+  const ys=Array.from({length:n},(_,i)=>cy+(i-(n-1)/2)*14);
+  drawRowPacket(x,cx-46,cy,packetColor,packet);
+  for(let j=0;j<n;j++){line(x,cx-22,cy,cx+12,ys[j],colors.line,1.5);rect(x,cx+12,ys[j]-4,29,8,2,process?colors.purple:color,null);}
+ }else if(key==='execute'){
+  const ys=Array.from({length:n},(_,i)=>cy+(i-(n-1)/2)*14),activeIndex=Math.floor(t*1.4)%n;
+  if(one){workerChip(x,cx,cy,color,true,t,0);line(x,cx-45,cy,cx-14,cy,colors.line,2);line(x,cx+14,cy,cx+45,cy,colors.line,2);return;}
+  for(let j=0;j<n;j++){
+   const active=!gated||j===activeIndex,y=ys[j];
+   line(x,cx-48,y,cx+47,y,colors.line,1.4);
+   if(process)rect(x,cx-11,y-6,54,12,3,colors.panel,colors.purple);
+   alpha(x,active?1:.30,()=>{rect(x,cx+1,y-4,27,8,2,active?color:colors.line,null);if(active)dot(x,cx-29+((t*20+j*7)%24),y,3.4,color);});
+  }
+  if(gated){rect(x,cx-17,ys[0]-7,7,ys[n-1]-ys[0]+14,3,colors.orange,null);rect(x,cx-19,ys[activeIndex]-5,11,10,3,colors.mint,null);}
+ }else if(key==='shutdown'){
+  const ys=Array.from({length:n},(_,i)=>cy+(i-(n-1)/2)*14);
+  for(let j=0;j<n;j++){rect(x,cx-42,ys[j]-4,17,8,2,colors.line,null);line(x,cx-24,ys[j],cx+11,cy,colors.line,1.4);}
+  rect(x,cx+7,cy-12,30,24,6,colors.panel,colors.mint);line(x,cx+14,cy,cx+20,cy+5,colors.mint,2);line(x,cx+20,cy+5,cx+30,cy-6,colors.mint,2);
+ }else if(key==='merge'){
+  for(let j=0;j<5;j++){const h=[14,28,19,33,23][j];rect(x,cx-43+j*19,cy+17-h,14,h,3,colors.mint,null);}
+ }else if(key==='cleanup'){
+  for(let j=0;j<3;j++){const f=reduced()?.55:Math.max(.15,1-((t*.38+j*.28)%1));alpha(x,f,()=>drawRowPacket(x,cx-38+j*38,cy,packetColor,packet));}
+ }
+}
+function flowStages(m){
+ return [
+ ['read','Read input','Binary bytes'],
+ ['convert','Decode',m.rs?'Inline typed rows':'Tuple + int objects'],
+ ['prepare','Prepare',m.one?'Single partition':m.process?'Process partitions':'Partition / workers'],
+ ['execute','Execute',m.one?'One worker':m.gated?'GIL · one at a time':m.process?'Separate processes':m.rs?'Native parallel':'Threads · GIL off'],
+ ['shutdown','Shutdown',m.one?'No worker pool':'Join / release'],
+ ['merge','Merge','64 output groups'],
+ ['cleanup','Cleanup',m.rs?'Release buffers':'Release objects']
+ ];
+}
+function drawFlowRow(x,id,label,top,rowH,t){
+ const e=get(id),m=flowModel(id),stages=flowStages(m),xs=stages.map((_,i)=>252+i*184),cy=top+rowH*.46,boxH=rowH>=170?74:62,boxW=146;
+ const base=top+rowH*.13,stageFont=rowH>=170?24:23,detailFont=rowH>=170?16:15;
+ txt(x,label,18,base+8,27,m.color,700);
+ txt(x,e?ms(numeric(e)):modeStatus(id)==='Measuring…'?'Running…':'—',18,cy,31,colors.ink,700);
+ txt(x,e?(m.workers+' worker'+(m.workers===1?'':'s')+(m.workers>4?' · 4 drawn':'')):modeStatus(id)==='Measuring…'?'Measuring':modeStatus(id),18,top+rowH*.78,17,colors.muted,400);
+ for(let j=0;j<stages.length;j++){
+  const [key,title,caption]=stages[j],cx=xs[j],phase=phaseValue(e,key);
+  txt(x,title,cx,base,stageFont,colors.ink,700,'center');
+  rect(x,cx-boxW/2,cy-boxH/2,boxW,boxH,13,colors.bg,colors.line);
+  flowGlyph(x,key,cx,cy,m,t);
+  txt(x,phase==null?'—':compactMs(phase)+' ms',cx,top+rowH*.77,27,key==='convert'?m.packetColor:key==='execute'?m.color:colors.ink,700,'center');
+  txt(x,caption,cx,top+rowH*.91,detailFont,colors.muted,400,'center');
+  if(j<stages.length-1){const a=cx+boxW/2,b=xs[j+1]-boxW/2;line(x,a,cy,b,cy,colors.line,1.6);line(x,b-5,cy-4,b,cy,colors.line,1.6);line(x,b-5,cy+4,b,cy,colors.line,1.6);const u=reduced()?.55:(t*(m.rs?.95:.6)+j*.17)%1;const px=a+9+(b-a-18)*u,pc=j===0?m.color:m.packetColor;rect(x,px-8,cy-5,16,10,3,colors.panel,pc);for(let k=0;k<3;k++)rect(x,px-5+k*4,cy-2,2,4,1,pc,null);}
+ }
+}
+function drawPipeline(t){
+ const {x,w,h}=contexts.pipeline;x.clearRect(0,0,w,h);
+ drawFlowRow(x,splitMode,'Python',4,183,t);line(x,18,191,w-18,191,colors.line,1);drawFlowRow(x,pairedRust(),'Rust',195,183,t);
+}
+function drawComparisonPipeline(t){
+ const {x,w,h}=contexts['comparison-pipeline'];x.clearRect(0,0,w,h);
+ const rows=[['ft-on','GIL on'],['ft-off','GIL off'],['rust-thread','Rust']];
+ rows.forEach(([id,label],i)=>{if(i)line(x,18,i*146,w-18,i*146,colors.line,1);drawFlowRow(x,id,label,i*146+3,140,t);});
+}
 function architectureFrame(t,dt){
  const {x,w,h}=contexts['architecture-canvas'];x.clearRect(0,0,w,h);
  const n=Math.min(4,query?.workers||4);const ys=Array.from({length:n},(_,i)=>79+i*(249/Math.max(1,n-1)));
@@ -247,7 +273,7 @@ function architectureFrame(t,dt){
  else txt(x,arch==='ft-off'?'no GIL gate':'GIL',gateX,55,19,arch==='ft-off'?colors.mint:colors.orange,700,'center');
 }
 let last=performance.now();
-function animate(now){const dt=Math.min(.08,(now-last)/1000);last=now;const t=reduced()?1:now/1000;if(scene===1)drawPipeline(t);if(scene===2)architectureFrame(reduced()?1:Math.max(0,(now-archChange)/1000),dt);requestAnimationFrame(animate);}
+function animate(now){const dt=Math.min(.08,(now-last)/1000);last=now;const t=reduced()?1:now/1000;if(scene===1)drawPipeline(t);if(scene===3)drawComparisonPipeline(t);if(scene===2)architectureFrame(reduced()?1:Math.max(0,(now-archChange)/1000),dt);requestAnimationFrame(animate);}
 requestAnimationFrame(animate);
 (async()=>{
  try{const embedded=$('embedded-sample');const d=embedded?JSON.parse(embedded.textContent):await (await fetch('sample.json')).json();loadSample(d);setSource('replay');}catch(e){notify('Recorded sample unavailable: '+e.message,true);}

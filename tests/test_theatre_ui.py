@@ -41,10 +41,11 @@ class TheatreTests(unittest.TestCase):
         screen=theatre.split('id="s1">',1)[1].split('</section>',1)[0]
         for name in ("py-seq","py-thread","py-process","ft-on","ft-off"):
             self.assertIn(f'data-split="{name}"',screen)
-        self.assertIn('id="split-chart"',screen)
+        self.assertIn('id="pipeline"',screen)
         self.assertNotIn('<table',screen)
-        self.assertIn('id="comparison-chart"',theatre)
-        self.assertIn('timeline-segment',(ROOT/'dashboard/theatre.js').read_text())
+        self.assertIn('id="comparison-pipeline"',theatre)
+        self.assertIn('drawFlowRow',(ROOT/'dashboard/theatre.js').read_text())
+        self.assertIn('flowGlyph',(ROOT/'dashboard/theatre.js').read_text())
         self.assertIn('id="modes-dialog"',theatre)
         js=(ROOT/"dashboard/theatre.js").read_text()
         for phase in ("read","convert","prepare","execute","shutdown","merge","cleanup","other"):

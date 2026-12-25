@@ -172,3 +172,27 @@
 .final-insights .text-action{font-size:18px}
 #s3 .final-note{font-size:17px;margin-top:14px}
 @media(prefers-reduced-motion:reduce){.timeline-segment,.zoom-track span{animation:none!important;transition:none!important}}
+
+/* Full visual execution story: the timing labels live on the animated nodes. */
+#s1 .full-pipeline{height:382px;flex:0 0 382px;border-radius:17px}
+.pipeline-footnote{display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted);font-size:17px;padding:7px 2px;white-space:nowrap}
+#s1 .split-observations{margin-top:9px}
+#s1 .split-status{padding-top:3px}
+#s3 .final-pipeline{height:414px;flex:0 0 414px;border-radius:17px}
+#s3 .final-head .question{font-size:58px}
+#s3 .sub{margin-bottom:10px}
+#s3 .final-insights{margin-top:5px;gap:22px}
+#s3 .final-insights>div{padding-top:8px}
+#s3 .final-insights strong{font-size:50px;margin:5px 0}
+#s3 .final-insights span{font-size:18px}
+#s3 .final-insights p{font-size:17px;margin:4px 0}
+#s3 .final-note{font-size:16px;margin:5px 0 0;padding:0}
+.overview-hint{font-size:18px;color:var(--muted);margin:10px 0 15px}
+.timing-dialog .mode-row{grid-template-columns:245px minmax(0,1fr) 110px;gap:14px;padding:7px 0;min-height:64px}
+.mode-flow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:13px;align-items:center}
+.mini-stage{position:relative;border:1px solid var(--line);background:var(--panel);border-radius:8px;min-width:0;padding:7px 3px;text-align:center;display:flex;flex-direction:column;gap:3px}
+.mini-stage:not(:last-child):after{content:"›";position:absolute;top:50%;right:-12px;transform:translateY(-50%);color:var(--muted);font-size:19px}
+.mini-stage span{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-stage strong{font-size:17px;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+.mini-stage i{width:15px;height:4px;border-radius:2px;background:var(--phase);margin:0 auto}
+@media(max-width:1200px){.timing-dialog .mode-row{grid-template-columns:180px minmax(0,1fr) 88px;gap:9px}.mode-flow{gap:9px}.mini-stage:not(:last-child):after{right:-9px}.mini-stage span{font-size:12px}.mini-stage strong{font-size:14px}.timing-dialog .mode-total{font-size:23px}}

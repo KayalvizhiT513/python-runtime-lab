@@ -21,7 +21,7 @@ try:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
-        page.wait_for_url("**/theatre.html?v=6")
+        page.wait_for_url("**/theatre.html?v=7")
         page.wait_for_function("document.querySelector('#source-label').textContent.includes('Recorded')")
         page.wait_for_function("document.querySelector('#s0').classList.contains('active')")
         packet = page.locator("#s0 .packet.object").first
@@ -42,13 +42,10 @@ try:
         for mode in ("py-seq", "py-thread", "py-process", "ft-on", "ft-off"):
             page.locator(f'[data-split="{mode}"]').click()
             assert page.locator(f'[data-split="{mode}"]').get_attribute("aria-pressed") == "true"
-            assert page.locator("#split-chart .phase-timeline").count() == 2
-            assert page.locator("#split-chart .timeline-segment").count() > 0
-            assert page.locator("#split-chart .timeline-total").first.text_content() != "—"
+            flows = json.loads(page.locator("#pipeline").get_attribute("data-flows"))
+            assert len(flows) == 2 and flows[0]["id"] == mode
+            assert len(flows[0]["phases"]) == 8 and flows[0]["total"]
             assert page.locator("#s1 table").count() == 0
-        page.locator('#split-chart [data-phase="convert"]').click()
-        assert page.locator("#split-chart .zoom-heading strong").text_content() == "Decode"
-        assert page.locator("#split-chart .zoom-value").count() == 2
         page.locator("#all-modes").click()
         assert page.locator("#mode-bars .mode-row").count() == 7
         page.locator("#mode-bars .mode-name").filter(has_text="Python · Processes").click()
@@ -64,8 +61,13 @@ try:
         assert "Free-threaded Python" in page.locator("#arch-title").text_content()
         page.locator('[data-scene="3"]').click()
         assert page.locator("#final-title").is_visible()
-        assert page.locator('#comparison-chart [data-mode="ft-off"] .timeline-total').text_content() != "—"
-        assert page.locator("#comparison-chart .phase-timeline").count() == 3
+        assert page.locator("#comparison-pipeline").is_visible()
+        flows = json.loads(page.locator("#comparison-pipeline").get_attribute("data-flows"))
+        assert len(flows) == 3 and flows[1]["id"] == "ft-off" and flows[1]["total"]
+        page.wait_for_function("""() => {
+            const c = document.querySelector('#comparison-pipeline');
+            return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v!==0);
+        }""")
         page.wait_for_timeout(800)
         assert page.locator("#s3 .final-note").bounding_box()["y"] + page.locator("#s3 .final-note").bounding_box()["height"] <= page.locator("footer.foot").bounding_box()["y"] + 1
         # Mock only the HTTP results here to verify the live UI's request wiring.
@@ -87,13 +89,13 @@ try:
         assert requested[0] == ["py-seq", "rust-seq"]
         page.locator('[data-scene="1"]').click()
         page.locator('[data-split="py-process"]').click()
-        page.wait_for_function("document.querySelector('#split-chart .timeline-total').textContent !== '—' && !document.querySelector('#run-split').disabled")
+        page.wait_for_function("JSON.parse(document.querySelector('#pipeline').dataset.flows)[0].total && !document.querySelector('#run-split').disabled")
         assert requested[-1] == ["py-process", "rust-thread"]
         # Compare opens with missing local modes measured automatically.
         page.locator('[data-scene="3"]').click()
-        page.wait_for_function("!document.querySelector('#run-comparison').disabled && document.querySelector('#comparison-chart [data-mode=ft-off] .timeline-total').textContent !== '—'")
+        page.wait_for_function("!document.querySelector('#run-comparison').disabled && JSON.parse(document.querySelector('#comparison-pipeline').dataset.flows)[1].total !== null")
         assert requested[-1] == ["ft-on", "ft-off"]
-        assert page.locator("#comparison-chart .timeline-segment").count() > 0
+        assert page.locator("#comparison-pipeline").is_visible()
         page.locator('[data-scene="1"]').click()
         page.locator("#all-modes").click()
         page.locator("#run-all").click()
@@ -102,7 +104,7 @@ try:
         page.locator("#close-modes").click()
         page.locator('[data-scene="3"]').click()
         page.locator("#run-comparison").click()
-        page.wait_for_function("!document.querySelector('#run-comparison').disabled && document.querySelector('#comparison-chart [data-mode=ft-off] .timeline-total').textContent !== '—'")
+        page.wait_for_function("!document.querySelector('#run-comparison').disabled && JSON.parse(document.querySelector('#comparison-pipeline').dataset.flows)[1].total !== null")
         assert requested[-1] == ["ft-on", "ft-off", "rust-thread"]
         assert "All three modes measured" in page.locator("#comparison-status").text_content()
         assert not errors, errors
