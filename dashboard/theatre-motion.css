@@ -178,7 +178,7 @@
 .pipeline-footnote{display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted);font-size:17px;padding:7px 2px;white-space:nowrap}
 #s1 .split-observations{margin-top:9px}
 #s1 .split-status{padding-top:3px}
-#s3 .final-pipeline{height:414px;flex:0 0 414px;border-radius:17px}
+#s3 .final-pipeline{height:365px;flex:0 0 365px;border-radius:17px}
 #s3 .final-head .question{font-size:58px}
 #s3 .sub{margin-bottom:10px}
 #s3 .final-insights{margin-top:5px;gap:22px}

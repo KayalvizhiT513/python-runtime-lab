@@ -24,7 +24,9 @@ class TheatreTests(unittest.TestCase):
         self.assertIn("theatre.html",(ROOT/"dashboard/index.html").read_text())
     def test_graphics_on_landing_screen(self):
         landing=(ROOT/"dashboard/index.html").read_text()
-        self.assertIn('url=theatre.html',landing)
+        self.assertIn('url=react/',landing)
+        self.assertIn('theatre.html',landing)
+        self.assertTrue((ROOT/'dashboard/react/index.html').exists())
         theatre=(ROOT/"dashboard/theatre.html").read_text()
         first=theatre.split('id="s0">',1)[1].split('</section>',1)[0]
         self.assertIn('class="journey"',first)
@@ -35,7 +37,7 @@ class TheatreTests(unittest.TestCase):
         css=(ROOT/"dashboard/theatre-motion.css").read_text()
         self.assertIn('@keyframes packetTravel',css)
         self.assertIn('animation:packetTravel',css)
-        self.assertIn('theatre.html',(ROOT/"dashboard/details.html").read_text())
+        self.assertIn('react/',(ROOT/"dashboard/details.html").read_text())
     def test_split_variations_and_stage_coverage(self):
         theatre=(ROOT/"dashboard/theatre.html").read_text()
         screen=theatre.split('id="s1">',1)[1].split('</section>',1)[0]

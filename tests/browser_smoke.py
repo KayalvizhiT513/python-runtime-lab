@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from functools import partial
 import shutil
+import os
 import json
 from playwright.sync_api import sync_playwright
 
@@ -13,14 +14,14 @@ Thread(target=server.serve_forever, daemon=True).start()
 try:
     with sync_playwright() as p:
         launch = {"headless": True, "args": ["--no-sandbox"]}
-        chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
+        chrome = os.environ.get("CHROME_BIN") or shutil.which("google-chrome") or shutil.which("google-chrome-stable")
         if chrome:
             launch["executable_path"] = chrome
         browser = p.chromium.launch(**launch)
         page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.goto(f"http://127.0.0.1:{server.server_port}/theatre.html?v=7")
         page.wait_for_url("**/theatre.html?v=7")
         page.wait_for_function("document.querySelector('#source-label').textContent.includes('Recorded')")
         page.wait_for_function("document.querySelector('#s0').classList.contains('active')")

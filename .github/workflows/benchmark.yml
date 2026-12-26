@@ -16,6 +16,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build React presentation
+        run: cd frontend && npm ci && npm run build
       - name: Python unit tests
         run: python -m unittest discover -s tests -v
       - name: Browser presentation smoke check
@@ -25,6 +32,7 @@ jobs:
             python -m playwright install chromium
           fi
           python tests/browser_smoke.py
+          python tests/react_browser_smoke.py
       - name: Rust tests
         run: cargo test --manifest-path rust/Cargo.toml
       - name: Cross-engine verification
